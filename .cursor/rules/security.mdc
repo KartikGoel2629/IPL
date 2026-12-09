@@ -1,0 +1,209 @@
+---
+description: Security standards - secrets, input validation, auth, RBAC, PII, and safe data handling
+globs: ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", "**/*.py", "**/*.go", "**/*.java", "**/routes/**", "**/controllers/**", "**/handlers/**", "**/routers/**", "**/api/**", "**/auth/**", "**/middleware/**"]
+alwaysApply: false
+---
+
+# Security Rules
+
+These rules apply regardless of what feature is being built. Security is not optional scope.
+
+## 1. Secrets
+
+- Never hardcode API keys, passwords, tokens, or connection strings in source code — always
+  load from environment variables or a secrets manager.
+- Never commit `.env` files with real values. Ensure `.env` is in `.gitignore` and only
+  `.env.example` (with placeholder values) is committed.
+- Never log secrets, tokens, full credit card numbers, or passwords, even at debug level.
+- If a secret is ever accidentally committed, flag it explicitly — it must be rotated, not just
+  removed from the latest commit (git history retains it).
+
+```python
+# Bad
+stripe_client = stripe.Stripe("sk_live_51Hxxxxx...")
+
+# Good
+stripe_secret_key = os.environ.get("STRIPE_SECRET_KEY")
+if not stripe_secret_key:
+    raise RuntimeError("STRIPE_SECRET_KEY is not set")
+stripe_client = stripe.Stripe(stripe_secret_key)
+```
+
+## 2. Input validation
+
+- Treat all external input as untrusted: request bodies, query params, headers, file uploads,
+  webhook payloads, even values from your own database if they originated from user input.
+- Validate at the boundary (API layer) using a schema validator (Zod, Joi, Pydantic, etc.)
+  rather than scattered manual checks.
+- Enforce type, length, and format constraints server-side even if the frontend already
+  validates — client-side validation is a UX convenience, not a security control.
+
+```python
+from pydantic import BaseModel, Field, ValidationError
+from uuid import UUID
+
+class CreateCommentSchema(BaseModel):
+    body: str = Field(min_length=1, max_length=2000)
+    post_id: UUID
+
+@app.post("/comments")
+def create_comment():
+    try:
+        parsed = CreateCommentSchema(**request.json)
+    except ValidationError as error:
+        return jsonify({"error": error.errors()}), 400
+    # ...
+```
+
+## 3. Injection prevention
+
+- Never build SQL, shell commands, or file paths via raw string concatenation of user input.
+  Use parameterized queries/prepared statements, an ORM/query builder, and safe path-joining
+  utilities.
+- Never pass user input to `eval()`, `exec()`, `new Function()`, or shell execution functions.
+
+```python
+# Bad — SQL injection risk
+db.execute(f"SELECT * FROM users WHERE email = '{email}'")
+
+# Good
+db.execute("SELECT * FROM users WHERE email = %s", (email,))
+```
+
+## 4. Authentication & authorization
+
+- Never assume authentication implies authorization. Check that the authenticated user is
+  actually allowed to access/modify the specific resource requested (object-level access
+  control), not just that they're logged in.
+- Authorization checks belong server-side, on every request that touches protected data —
+  never trust a hidden UI element as the only access control.
+- Use established libraries for auth (OAuth libraries, bcrypt/argon2 for password hashing) —
+  never write custom cryptography or custom password hashing.
+
+```python
+# Bad — only checks that *a* user is logged in, not that it's *their* invoice
+@app.get("/invoices/<id>")
+@require_auth
+def get_invoice(id):
+    invoice = fetch_invoice(id)
+    return jsonify(invoice)
+
+# Good
+@app.get("/invoices/<id>")
+@require_auth
+def get_invoice(id):
+    invoice = fetch_invoice(id)
+    if invoice.user_id != current_user.id:
+        abort(403)
+    return jsonify(invoice)
+```
+
+## 5. Role-based access control (RBAC)
+
+- Model permissions as roles/scopes, not scattered `if user.email == "admin@..."` checks.
+  Roles should live in one place (a permissions module, DB table, or policy config) — not
+  reimplemented ad hoc at each endpoint.
+- Every protected action needs **two separate checks**, not one: (1) does this role have
+  permission to perform this *type* of action, and (2) does this user own/have access to this
+  *specific* resource instance. Passing (1) never substitutes for (2) — see section 4's
+  invoice example, which is an ownership check on top of role.
+- Default to **deny**. New roles/endpoints should start with the narrowest permission set and
+  have access explicitly granted, not start open and get restricted later.
+- Enforce role checks server-side on every request — never rely on the frontend hiding a
+  button as the only gate on a privileged action.
+- Avoid privilege escalation paths: don't let a lower-privileged role modify fields that grant
+  higher privilege (e.g. a self-service "update profile" endpoint must never accept a
+  client-supplied `role` or `is_admin` field).
+
+```python
+# Bad — client-controlled role field, privilege escalation risk
+@app.patch("/users/<id>")
+@require_auth
+def update_user(id):
+    data = request.json  # could contain {"role": "admin"}
+    User.objects.filter(id=id).update(**data)
+    return jsonify({"ok": True})
+
+# Good — role/permission fields are never taken from client input
+@app.patch("/users/<id>")
+@require_auth
+def update_user(id):
+    if current_user.id != id and not current_user.has_permission("users:edit_any"):
+        abort(403)
+    data = UpdateUserSchema(**request.json)  # schema excludes `role`/`is_admin`
+    User.objects.filter(id=id).update(**data.dict())
+    return jsonify({"ok": True})
+```
+
+- Log authorization failures (who, what resource, what permission was missing) for audit
+  purposes — but never log the resource's actual sensitive contents alongside the failure.
+
+## 6. PII & sensitive data handling
+
+- Treat PII broadly: names, emails, phone numbers, addresses, government IDs, IP addresses,
+  device identifiers, precise location, biometric data, and health/financial data all count.
+- **Minimize collection.** Don't add a field to a form, model, or log line "in case it's
+  useful later" — only capture what the current feature actually needs.
+- **Minimize retention.** PII should have a defined retention period and deletion path, not be
+  kept indefinitely by default. Flag if a new data store lacks any deletion/expiry mechanism.
+- Never log PII in plaintext — mask or omit it. Prefer logging a stable internal ID
+  (`user_id=482`) over the value itself (`email=jane@example.com`).
+- Encrypt PII at rest (DB-level or field-level encryption for especially sensitive fields like
+  SSNs) and always in transit (TLS — never allow PII over unencrypted HTTP).
+- Never send PII to third-party services (analytics, logging/monitoring tools, error trackers
+  like Sentry) unless that vendor is contractually/compliance-approved to receive it. Scrub
+  PII from payloads before they leave the app if there's any doubt.
+- Support data-subject rights where applicable (export and deletion of a user's data) — if a
+  new PII field is added, check whether existing export/delete flows need to be updated to
+  cover it.
+- Use realistic-but-fake data in non-production environments (seed/fixture data, local dev,
+  staging) — never copy production PII into lower environments for testing.
+
+```python
+# Bad — logs and error tracker both capture raw PII
+logger.info(f"Password reset requested for {user.email}")
+sentry_sdk.capture_message(f"Reset failed for {user.email}, phone {user.phone}")
+
+# Good — log an internal identifier, keep PII out of third-party services
+logger.info("Password reset requested", extra={"user_id": user.id})
+sentry_sdk.capture_message("Reset failed", extras={"user_id": user.id})
+```
+
+- If a task involves a new field that looks like PII (email, phone, address, DOB, ID number),
+  proactively flag it — don't wait to be asked whether it needs masking/encryption/retention
+  handling.
+
+## 7. Data exposure
+
+- Never return more data than the client needs. Strip internal fields (password hashes,
+  internal notes, other users' PII) from API responses explicitly via DTOs/serializers rather
+  than returning raw DB rows.
+- Be deliberate about error messages returned to clients — don't leak stack traces, internal
+  file paths, or DB schema details in production error responses.
+- Apply the principle of least privilege to database credentials and service accounts used by
+  the app.
+
+## 8. Dependencies
+
+- Don't add dependencies with known critical vulnerabilities, unmaintained status, or
+  excessive/unnecessary permissions. Flag any dependency with a known CVE relevant to how it's
+  used.
+- Pin dependency versions in lockfiles; don't loosen version constraints without reason.
+
+## 9. Common vulnerability classes to actively guard against
+
+- **XSS**: never inject unescaped user input into HTML/DOM (`dangerouslySetInnerHTML`,
+  `innerHTML`) — sanitize or use framework-safe rendering.
+- **CSRF**: state-changing endpoints need CSRF protection or SameSite cookies + token checks.
+- **SSRF**: never fetch a URL supplied by user input without validating/allow-listing the
+  target host.
+- **Insecure deserialization**: don't deserialize untrusted data into native objects without
+  validation (e.g. `pickle` in Python on untrusted input).
+- **Rate limiting**: sensitive endpoints (login, password reset, OTP verification) need rate
+  limiting / lockout to prevent brute force.
+
+## 10. When in doubt
+
+If a request would require weakening a security control (disabling CSRF, turning off TLS
+verification, widening CORS to `*` in production, disabling auth for "just testing"), do not
+comply silently — flag the risk explicitly and confirm before proceeding.

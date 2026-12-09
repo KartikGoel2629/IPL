@@ -1,0 +1,73 @@
+---
+description: How to approach debugging, root-causing, and fixing bugs
+globs: [ "**/*.js", "**/*.jsx", "**/*.py", "**/*.java",   "**/*_test.py", "**/test_*.py"]
+alwaysApply: false
+---
+
+# Debugging Rules
+
+## 1. Reproduce before you fix
+
+- Before changing code to fix a reported bug, establish how to reproduce it (failing test,
+  exact repro steps, or a log/stack trace). Do not guess-fix based on the bug description
+  alone.
+- If reproduction isn't possible with available info, say so and ask for the missing piece
+  (input data, environment, steps) rather than making a speculative change.
+
+## 2. Find the root cause, not the symptom
+
+- Trace the failure back to its origin. A `null` reference error three functions deep is often
+  a symptom of bad data entering upstream — fix where the invalid state is introduced, not
+  just where it happens to crash.
+- Avoid "defensive" patches that just suppress the symptom (e.g. adding `?.` or a `try/catch`
+  around the crash site) unless the null/undefined case is actually a valid state that should
+  be handled there. If it's not valid, prevent it upstream instead.
+
+# Bad — suppresses the crash without asking why total is None
+display_total = f"{order.total:.2f}" if order.total is not None else "0.00"
+
+# Good — investigate why order.total is ever None, fix at the source
+# (e.g. ensure create_order() always sets total, or raises if it can't compute one)
+
+## 3. Isolate the variable
+
+- Change one thing at a time. When debugging, don't refactor and fix simultaneously — you
+  won't know which change resolved (or caused) the behavior.
+- Use bisection for regressions: narrow down via git history / feature flags / commented-out
+  code paths to the specific change that introduced the bug before writing the fix.
+
+## 4. Use the right diagnostic tools
+
+- Prefer actual debugging tools (debugger breakpoints, stack traces, structured logs, profiler)
+  over speculative `console.log` sprinkling as a first resort — but temporary logging is fine
+  when it's the fastest path, as long as it's removed before the change is finalized.
+- Read the full stack trace, not just the top line — the actual failure is often several
+  frames away from where the exception surfaced.
+- When a test fails, read the actual vs. expected diff carefully before changing anything;
+  don't assume you know why it failed.
+
+## 5. Check the obvious things first
+
+Before deep investigation, rule out the cheap, common causes:
+
+- Is the code actually running (cache, build artifact, wrong branch, wrong environment)?
+- Are environment variables / config actually set as expected in this environment?
+- Off-by-one errors, timezone/UTC mismatches, mutable default arguments, async race conditions,
+  and stale closures are disproportionately common bug sources — check them explicitly for
+  the relevant language.
+
+## 6. Fix validation
+
+- After a fix, explain **why** the original code was wrong and **why** the fix addresses the
+  root cause — not just "this should work now."
+- Add or update a test that would have caught the bug, so it can't silently regress (see
+  `testing.mdc`).
+- If the bug reveals a class of similar risk elsewhere in the codebase (same pattern repeated
+  in other files), flag those locations explicitly rather than silently leaving them.
+
+## 7. When you can't find the cause
+
+- If after reasonable investigation the root cause isn't clear, say so explicitly rather than
+  applying a guess-and-check fix and calling it resolved. State what you ruled out and what
+  additional information (logs, repro steps, access to a failing environment) would help
+  narrow it down further.

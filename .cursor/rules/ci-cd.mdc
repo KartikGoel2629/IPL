@@ -1,0 +1,95 @@
+---
+description: CI/CD pipeline standards - what must pass before merge/deploy, pipeline structure, secrets in CI
+globs: ["**/.github/workflows/**", "**/.gitlab-ci.yml", "**/Jenkinsfile", "**/*.yml", "**/*.yaml", "**/Dockerfile", "**/docker-compose*.yml"]
+alwaysApply: false
+---
+
+# CI/CD Rules
+
+This governs the automated pipeline — distinct from `git-workflow.mdc`, which governs human
+commit/PR/branch behavior. This file covers what machines enforce automatically.
+
+## 1. What must pass before merge
+
+- Every PR must pass, at minimum: linter, type-checker (mypy/pyright, tsc, etc.), unit tests,
+  and a build step, before it's mergeable — never bypass required checks to merge faster.
+- Never mark a failing check as "skip" or disable it to unblock a merge without explaining why
+  and getting explicit confirmation — a red pipeline is information, not an obstacle to route
+  around.
+- Flaky tests should be fixed or quarantined explicitly (tagged, tracked, with an owner) — not
+  silently retried until green or commented out.
+- New code should not lower overall test coverage; if a PR removes tests, the reason must be
+  stated (e.g. dead code removal), not just a shrinking coverage number.
+
+## 2. Pipeline structure
+
+- Fail fast: cheap/fast checks (lint, type-check) should run before expensive ones (integration
+  tests, E2E, build) so failures surface quickly.
+- Jobs should be independent and parallelizable where possible — don't create unnecessary
+  sequential dependencies between unrelated checks (e.g. frontend lint doesn't need to wait on
+  backend tests).
+- Cache dependencies (package installs, build artifacts) between runs, but always invalidate
+  the cache key when the lockfile/manifest changes — a stale cache silently using old
+  dependencies is a common source of "works in CI, fails in prod" bugs.
+- Pin CI runner/base image versions explicitly (e.g. `ubuntu-22.04`, not `ubuntu-latest`) to
+  avoid pipelines breaking from an unannounced platform upgrade.
+
+## 3. Secrets in CI
+
+- Secrets (API keys, deploy credentials, signing keys) belong in the CI platform's encrypted
+  secrets store (GitHub Actions secrets, GitLab CI/CD variables, etc.) — never in the pipeline
+  YAML itself, even "temporarily."
+- Never echo/print a secret to build logs, even for debugging — logs are often more widely
+  accessible than the secrets store itself.
+- Scope secrets to the minimum job/environment that needs them — a PR-preview job from a fork
+  should never have access to production deploy credentials.
+- Rotate CI secrets on the same schedule as application secrets; a leaked CI token is as
+  dangerous as a leaked production key.
+
+```yaml
+# Bad — secret hardcoded in workflow file
+- run: curl -H "Authorization: Bearer sk_live_51Hxxxxx" https://api.example.com/deploy
+
+# Good — pulled from the CI platform's secret store
+- run: curl -H "Authorization: Bearer ${{ secrets.DEPLOY_TOKEN }}" https://api.example.com/deploy
+```
+
+## 4. Environments & promotion
+
+- Changes flow through environments in order (e.g. `dev` → `staging` → `production`) — never
+  push directly to production outside this path, even for a "small" fix.
+- Each environment should have its own config/secrets — never point a staging environment at
+  production data, or vice versa.
+- Production deploys should require an explicit gate (manual approval, tag-based release, or
+  passing staging soak time) — never auto-deploy every merge to `main` straight to production
+  unless the team has explicitly chosen continuous deployment as their model.
+
+## 5. Rollback & deploy safety
+
+- Every deploy should have a known rollback path (previous image/artifact retained, DB
+  migrations written to be reversible or backward-compatible) before it ships — don't design a
+  deploy that can only go forward.
+- Database migrations that run as part of deploy should be backward-compatible with the
+  previous app version for at least one deploy cycle (to support rollback without also having
+  to roll back the schema).
+- Use health checks / smoke tests post-deploy to confirm the new version is actually serving
+  traffic correctly before considering the deploy complete — don't treat "the deploy command
+  succeeded" as equivalent to "the service is healthy."
+- For risky changes, prefer a gradual rollout (canary, feature flag, percentage-based) over an
+  all-at-once cutover.
+
+## 6. Build artifacts & reproducibility
+
+- Builds should be reproducible: the same commit should produce a functionally identical
+  artifact regardless of which runner/machine built it. Avoid build steps that depend on
+  ambient state (unpinned dependency versions, system clock, network calls to non-pinned
+  resources).
+- Tag/version build artifacts traceably back to the commit and pipeline run that produced them.
+- Don't build directly from a developer's local machine for anything beyond local testing —
+  production artifacts should only come from CI.
+
+## 7. When in doubt
+
+If a request would require disabling a required check, deploying outside the normal pipeline,
+or skipping an environment in the promotion path, do not comply silently — flag the risk and
+confirm before proceeding, same posture as `security.mdc` section 10.

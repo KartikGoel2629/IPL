@@ -1,0 +1,141 @@
+
+---
+description: General coding standards, style, and code-quality expectations
+globs:  ["**/*.js", "**/*.jsx", "**/*.py", "**/*.java"]
+alwaysApply: true
+---
+
+# Coding Standards
+
+## 1. Naming
+
+- Use descriptive, unambiguous names. Prefer `get_active_users_in_workspace()` over
+  `get_users2()` or `helper()`.
+- Booleans read as questions: `is_loading`, `has_permission`, `can_edit` — not `loading`, `flag`.
+- Avoid abbreviations except universally known ones (`id`, `url`, `db`). No `usr_cfg`, `tmp_val`.
+- Constants are `UPPER_SNAKE_CASE`; classes/types are `PascalCase`; variables and
+  functions are `camelCase` (JS/TS) or `snake_case` (Python), matching the file's language
+  convention — never mix within one file.
+
+```python
+# Bad
+d = datetime.now()
+def calc(a, b, c): ...
+
+# Good
+subscription_renewal_date = datetime.now()
+def calculate_monthly_invoice_total(base_amount, tax_rate, discount): ...
+```
+
+## 2. Function design
+
+- A function should do one thing. If you need "and" to describe it, split it.
+- Prefer pure functions where possible — same input, same output, no hidden side effects.
+- Keep functions short enough to read on one screen (~40 lines is a soft ceiling, not a hard
+  rule — clarity wins over line count).
+- Limit parameters to 3–4 positional args; beyond that, use a single options object
+  (or keyword-only args in Python).
+
+```python
+# Bad
+def create_user(name, email, age, is_admin, send_welcome_email, referral_code, locale):
+    ...
+
+# Good
+def create_user(
+    *,
+    name: str,
+    email: str,
+    age: int,
+    is_admin: bool = False,
+    send_welcome_email: bool = False,
+    referral_code: str | None = None,
+    locale: str | None = None,
+):
+    ...
+```
+
+## 3. Control flow & readability
+
+- Prefer early returns / guard clauses over deep nesting.
+- Avoid `else` after a `return`/`raise`/`continue` in the `if` branch.
+- Avoid magic numbers and strings — extract to named constants.
+- Avoid boolean flag parameters that change function behavior (`process(data, True)`); prefer
+  separate functions or an enum.
+
+```python
+# Bad
+def get_discount(user):
+    if user:
+        if user.is_premium:
+            if user.years_active > 2:
+                return 0.2
+            else:
+                return 0.1
+        else:
+            return 0
+    else:
+        return 0
+
+# Good
+def get_discount(user: User | None) -> float:
+    if not user:
+        return 0
+    if not user.is_premium:
+        return 0
+    return 0.2 if user.years_active > 2 else 0.1
+```
+
+## 4. DRY, but not premature abstraction
+
+- Extract shared logic once it's duplicated 3+ times, or 2 times if the logic is complex or
+  security-sensitive. Don't abstract on the first occurrence — wait to see the real shape of
+  reuse.
+- Prefer composition over inheritance. Avoid deep class hierarchies (>2 levels).
+- Don't build generic frameworks for a single use case ("YAGNI").
+
+## 5. Error handling
+
+- Never silently swallow errors. `except Exception: pass` with no handling is not acceptable.
+- Catch errors at the level that can meaningfully handle them (retry, fallback, user message),
+  not necessarily where they occur.
+- Use custom exception classes for domain errors instead of raising raw strings.
+
+```python
+# Bad
+try:
+    save_invoice(invoice)
+except Exception as e:
+    print(e)
+
+# Good
+try:
+    save_invoice(invoice)
+except ValidationError as error:
+    raise InvoiceProcessingError("Invoice failed validation") from error
+except Exception:
+    logger.error("Unexpected error saving invoice", extra={"invoice_id": invoice.id})
+    raise
+```
+
+## 6. Type safety
+
+- No `any` (TypeScript) or untyped params (Python) without a comment justifying why.
+- Enable and respect strict mode (`strict: true` in `tsconfig.json`, type hints + `mypy`/`pyright`
+  in Python).
+- Model domain states with types/enums rather than loose strings or booleans
+  (`status: Literal["pending", "approved", "rejected"]` instead of `is_approved: bool | None`).
+
+## 7. Comments
+
+- Comments explain **why**, not **what** — the code should already say what it does.
+- Delete commented-out code before committing; git history is the archive, not the file.
+- Use `TODO(username): reason` for deferred work, not bare `TODO`.
+
+## 8. Formatting
+
+- Defer to the project's formatter (Prettier, Black, gofmt, etc.) — do not hand-format against
+  its output.
+- One statement per line. No clever one-liners that sacrifice readability for brevity.
+- Consistent import ordering: standard library → third-party → internal — grouped and
+  alphabetized within groups, matching the project's lint config if one exists.

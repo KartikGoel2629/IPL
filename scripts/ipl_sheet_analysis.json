@@ -1,0 +1,1438 @@
+{
+  "sheet_count_data": 43,
+  "schema_groups": [
+    {
+      "n_sheets": 1,
+      "columns": [
+        "series/tournament",
+        "season",
+        "winner"
+      ],
+      "sheets": [
+        "Series results"
+      ]
+    },
+    {
+      "n_sheets": 1,
+      "columns": [
+        "team 1",
+        "team 2",
+        "team 3",
+        "team 4",
+        "team 5",
+        "team 6"
+      ],
+      "sheets": [
+        "Match Results by Season"
+      ]
+    },
+    {
+      "n_sheets": 1,
+      "columns": [
+        "team",
+        "span",
+        "mat",
+        "won",
+        "lost",
+        "tied",
+        "tie+w",
+        "tie+l",
+        "nr",
+        "w/l",
+        "%w"
+      ],
+      "sheets": [
+        "Result Summary"
+      ]
+    },
+    {
+      "n_sheets": 2,
+      "columns": [
+        "team",
+        "score",
+        "overs",
+        "rr",
+        "inns",
+        "opposition",
+        "ground",
+        "result",
+        "match date",
+        "scorecard"
+      ],
+      "sheets": [
+        "Highest Totals",
+        "Lowest Totals"
+      ]
+    },
+    {
+      "n_sheets": 1,
+      "columns": [
+        "winner",
+        "margin",
+        "balls rem",
+        "target",
+        "overs",
+        "max",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "sheets": [
+        "Largest Victories"
+      ]
+    },
+    {
+      "n_sheets": 1,
+      "columns": [
+        "winner",
+        "margin",
+        "balls rem",
+        "target",
+        "overs",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard",
+        "unnamed: 9"
+      ],
+      "sheets": [
+        "Smallest Victories"
+      ]
+    },
+    {
+      "n_sheets": 4,
+      "columns": [
+        "player",
+        "overs",
+        "mdns",
+        "runs",
+        "wkts",
+        "econ",
+        "team",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "sheets": [
+        "List of 5 wicets in an Inning",
+        "Most runs conceded in an Inning",
+        "List of 4 wickets in an Inning",
+        "Best Econom rate in an Inning"
+      ]
+    },
+    {
+      "n_sheets": 1,
+      "columns": [
+        "player",
+        "mat",
+        "balls",
+        "overs",
+        "mdns",
+        "inns",
+        "runs",
+        "wkts",
+        "bbi",
+        "ave",
+        "econ",
+        "sr",
+        "4",
+        "5",
+        "10"
+      ],
+      "sheets": [
+        "Most Wickets in a series"
+      ]
+    },
+    {
+      "n_sheets": 1,
+      "columns": [
+        "player",
+        "span",
+        "mat",
+        "inns",
+        "dismissed",
+        "ct",
+        "st",
+        "max dis inns",
+        "dis/inn"
+      ],
+      "sheets": [
+        "Most Dismissals"
+      ]
+    },
+    {
+      "n_sheets": 1,
+      "columns": [
+        "player",
+        "dismissed",
+        "ct wk",
+        "st",
+        "inns",
+        "team",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "sheets": [
+        "Most Disissals in an Inning"
+      ]
+    },
+    {
+      "n_sheets": 1,
+      "columns": [
+        "player",
+        "mat",
+        "inns",
+        "dismissed",
+        "ct",
+        "st",
+        "max dis inns",
+        "dis/inn"
+      ],
+      "sheets": [
+        "Most dismissals in a series"
+      ]
+    },
+    {
+      "n_sheets": 1,
+      "columns": [
+        "player",
+        "span",
+        "mat",
+        "inns",
+        "ct",
+        "max",
+        "ct/inn"
+      ],
+      "sheets": [
+        "Most Catches"
+      ]
+    },
+    {
+      "n_sheets": 1,
+      "columns": [
+        "player",
+        "ct fi",
+        "inns",
+        "team",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "sheets": [
+        "Most Catches in an Inning"
+      ]
+    },
+    {
+      "n_sheets": 1,
+      "columns": [
+        "player",
+        "mat",
+        "inns",
+        "ct",
+        "dismissed",
+        "max",
+        "ct/inn"
+      ],
+      "sheets": [
+        "Most catches in a series"
+      ]
+    },
+    {
+      "n_sheets": 1,
+      "columns": [
+        "wickets",
+        "runs",
+        "partners",
+        "team",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "sheets": [
+        "Highest partnership by Wicket"
+      ]
+    },
+    {
+      "n_sheets": 2,
+      "columns": [
+        "partners",
+        "runs",
+        "wickets",
+        "team",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "sheets": [
+        "Highest Partnerships by Runs",
+        "List of Hundred Partnerships"
+      ]
+    },
+    {
+      "n_sheets": 1,
+      "columns": [
+        "player",
+        "span",
+        "mat",
+        "runs",
+        "hs",
+        "ave",
+        "100",
+        "wkts",
+        "bbi",
+        "ave.1",
+        "5",
+        "ct",
+        "st"
+      ],
+      "sheets": [
+        "Most Matches"
+      ]
+    },
+    {
+      "n_sheets": 1,
+      "columns": [
+        "player",
+        "span",
+        "mat",
+        "won",
+        "lost",
+        "tied",
+        "draw",
+        "nr",
+        "w/l",
+        "%w",
+        "%l",
+        "% tied",
+        "% draw",
+        "%nr",
+        "%"
+      ],
+      "sheets": [
+        "Most Matches by Captain"
+      ]
+    },
+    {
+      "n_sheets": 1,
+      "columns": [
+        "umpire",
+        "span",
+        "umpire.1"
+      ],
+      "sheets": [
+        "Most matches as an Umpire"
+      ]
+    },
+    {
+      "n_sheets": 1,
+      "columns": [
+        "player",
+        "span",
+        "mat",
+        "inns",
+        "balls",
+        "overs",
+        "mdns",
+        "runs",
+        "wkts",
+        "bbi",
+        "ave",
+        "econ",
+        "sr",
+        "4",
+        "5",
+        "10",
+        "4+"
+      ],
+      "sheets": [
+        "Most 4 wickets in an Inning"
+      ]
+    },
+    {
+      "n_sheets": 1,
+      "columns": [
+        "player",
+        "span",
+        "mat",
+        "inns",
+        "balls",
+        "overs",
+        "mdns",
+        "runs",
+        "wkts",
+        "bbi",
+        "ave",
+        "econ",
+        "sr",
+        "4",
+        "5",
+        "10"
+      ],
+      "sheets": [
+        "Best 5 wickets in an Inning"
+      ]
+    },
+    {
+      "n_sheets": 1,
+      "columns": [
+        "player",
+        "overs",
+        "mdns",
+        "runs",
+        "wkts",
+        "sr",
+        "team",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "sheets": [
+        "Best Strike Rate in an Innings"
+      ]
+    },
+    {
+      "n_sheets": 1,
+      "columns": [
+        "player",
+        "overs",
+        "mdns",
+        "runs",
+        "wkts",
+        "econ",
+        "team",
+        "inns",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "sheets": [
+        "Best Bowling Figures in Inning"
+      ]
+    },
+    {
+      "n_sheets": 3,
+      "columns": [
+        "player",
+        "span",
+        "mat",
+        "overs",
+        "mdns",
+        "balls",
+        "runs",
+        "wkts",
+        "bbi",
+        "ave",
+        "econ",
+        "sr",
+        "4",
+        "5",
+        "10"
+      ],
+      "sheets": [
+        "Best Averages",
+        "Best Economy Rates",
+        "Best Bowling Strike Rates"
+      ]
+    },
+    {
+      "n_sheets": 1,
+      "columns": [
+        "player",
+        "span",
+        "mat",
+        "inns",
+        "balls",
+        "overs",
+        "mdns",
+        "runs",
+        "wkts",
+        "bbi",
+        "ave",
+        "econ",
+        "sr",
+        "4",
+        "5"
+      ],
+      "sheets": [
+        "Most Wickets"
+      ]
+    },
+    {
+      "n_sheets": 1,
+      "columns": [
+        "player",
+        "runs",
+        "balls",
+        "4s",
+        "6s",
+        "sr",
+        "team",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "sheets": [
+        "Highest Strike Rate in Inning"
+      ]
+    },
+    {
+      "n_sheets": 1,
+      "columns": [
+        "player",
+        "hs",
+        "runs scored in an inns",
+        "mins",
+        "balls",
+        "4s",
+        "6s",
+        "sr",
+        "team",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "sheets": [
+        "List of 100s"
+      ]
+    },
+    {
+      "n_sheets": 1,
+      "columns": [
+        "player",
+        "mat",
+        "inns",
+        "no",
+        "runs",
+        "hs",
+        "ave",
+        "bf",
+        "sr",
+        "100",
+        "50",
+        "0",
+        "4s",
+        "6s"
+      ],
+      "sheets": [
+        "Most Runs in a Series"
+      ]
+    },
+    {
+      "n_sheets": 6,
+      "columns": [
+        "player",
+        "span",
+        "mat",
+        "inns",
+        "no",
+        "runs",
+        "hs",
+        "ave",
+        "bf",
+        "sr",
+        "100",
+        "50",
+        "0",
+        "4s",
+        "6s"
+      ],
+      "sheets": [
+        "Most 50s",
+        "Most Ducks",
+        "Most 6s",
+        "Most runs",
+        "Highest Averages",
+        "Highest Strike Rates"
+      ]
+    },
+    {
+      "n_sheets": 1,
+      "columns": [
+        "player",
+        "runs scored in an inns",
+        "mins",
+        "balls",
+        "4s",
+        "6s",
+        "sr",
+        "team",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "sheets": [
+        "Most 6s in an Inning"
+      ]
+    },
+    {
+      "n_sheets": 1,
+      "columns": [
+        "player",
+        "runs",
+        "mins",
+        "balls",
+        "4s",
+        "6s",
+        "sr",
+        "team",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "sheets": [
+        "High Scores"
+      ]
+    }
+  ],
+  "sheet_meta": {
+    "Series results": {
+      "columns": [
+        "series/tournament",
+        "season",
+        "winner"
+      ],
+      "n_rows": 19,
+      "n_cols": 3,
+      "data_hash": "efb423297fd14a48",
+      "row_set_size": 19
+    },
+    "Match Results by Season": {
+      "columns": [
+        "team 1",
+        "team 2",
+        "team 3",
+        "team 4",
+        "team 5",
+        "team 6"
+      ],
+      "n_rows": 1244,
+      "n_cols": 6,
+      "data_hash": "d63b350816b3095c",
+      "row_set_size": 1244
+    },
+    "Result Summary": {
+      "columns": [
+        "team",
+        "span",
+        "mat",
+        "won",
+        "lost",
+        "tied",
+        "tie+w",
+        "tie+l",
+        "nr",
+        "w/l",
+        "%w"
+      ],
+      "n_rows": 15,
+      "n_cols": 11,
+      "data_hash": "622f96af04e0e88a",
+      "row_set_size": 15
+    },
+    "Highest Totals": {
+      "columns": [
+        "team",
+        "score",
+        "overs",
+        "rr",
+        "inns",
+        "opposition",
+        "ground",
+        "result",
+        "match date",
+        "scorecard"
+      ],
+      "n_rows": 100,
+      "n_cols": 10,
+      "data_hash": "191e7c1cf2b39106",
+      "row_set_size": 100
+    },
+    "Lowest Totals": {
+      "columns": [
+        "team",
+        "score",
+        "overs",
+        "rr",
+        "inns",
+        "opposition",
+        "ground",
+        "result",
+        "match date",
+        "scorecard"
+      ],
+      "n_rows": 52,
+      "n_cols": 10,
+      "data_hash": "c7a68a7f54e068ef",
+      "row_set_size": 52
+    },
+    "Largest Victories": {
+      "columns": [
+        "winner",
+        "margin",
+        "balls rem",
+        "target",
+        "overs",
+        "max",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "n_rows": 55,
+      "n_cols": 10,
+      "data_hash": "e2415102c41f48ed",
+      "row_set_size": 47
+    },
+    "Smallest Victories": {
+      "columns": [
+        "winner",
+        "margin",
+        "balls rem",
+        "target",
+        "overs",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard",
+        "unnamed: 9"
+      ],
+      "n_rows": 75,
+      "n_cols": 10,
+      "data_hash": "e57f1a9caf4e5e84",
+      "row_set_size": 75
+    },
+    "List of 5 wicets in an Inning": {
+      "columns": [
+        "player",
+        "overs",
+        "mdns",
+        "runs",
+        "wkts",
+        "econ",
+        "team",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "n_rows": 38,
+      "n_cols": 11,
+      "data_hash": "77f9b9e799777a3c",
+      "row_set_size": 38
+    },
+    "Most Wickets in a series": {
+      "columns": [
+        "player",
+        "mat",
+        "balls",
+        "overs",
+        "mdns",
+        "inns",
+        "runs",
+        "wkts",
+        "bbi",
+        "ave",
+        "econ",
+        "sr",
+        "4",
+        "5",
+        "10"
+      ],
+      "n_rows": 200,
+      "n_cols": 15,
+      "data_hash": "fa7fafe512684948",
+      "row_set_size": 119
+    },
+    "Most Dismissals": {
+      "columns": [
+        "player",
+        "span",
+        "mat",
+        "inns",
+        "dismissed",
+        "ct",
+        "st",
+        "max dis inns",
+        "dis/inn"
+      ],
+      "n_rows": 78,
+      "n_cols": 9,
+      "data_hash": "6d180d0f49dfe7be",
+      "row_set_size": 78
+    },
+    "Most Disissals in an Inning": {
+      "columns": [
+        "player",
+        "dismissed",
+        "ct wk",
+        "st",
+        "inns",
+        "team",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "n_rows": 100,
+      "n_cols": 10,
+      "data_hash": "cb79bc7c215db9cf",
+      "row_set_size": 100
+    },
+    "Most dismissals in a series": {
+      "columns": [
+        "player",
+        "mat",
+        "inns",
+        "dismissed",
+        "ct",
+        "st",
+        "max dis inns",
+        "dis/inn"
+      ],
+      "n_rows": 200,
+      "n_cols": 8,
+      "data_hash": "9b9c302db5d7df8e",
+      "row_set_size": 119
+    },
+    "Most runs conceded in an Inning": {
+      "columns": [
+        "player",
+        "overs",
+        "mdns",
+        "runs",
+        "wkts",
+        "econ",
+        "team",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "n_rows": 100,
+      "n_cols": 11,
+      "data_hash": "48c840381ca60c8a",
+      "row_set_size": 100
+    },
+    "Most Catches": {
+      "columns": [
+        "player",
+        "span",
+        "mat",
+        "inns",
+        "ct",
+        "max",
+        "ct/inn"
+      ],
+      "n_rows": 100,
+      "n_cols": 7,
+      "data_hash": "80db926261d9fcbc",
+      "row_set_size": 100
+    },
+    "Most Catches in an Inning": {
+      "columns": [
+        "player",
+        "ct fi",
+        "inns",
+        "team",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "n_rows": 100,
+      "n_cols": 8,
+      "data_hash": "d9d725000b73b77d",
+      "row_set_size": 100
+    },
+    "Most catches in a series": {
+      "columns": [
+        "player",
+        "mat",
+        "inns",
+        "ct",
+        "dismissed",
+        "max",
+        "ct/inn"
+      ],
+      "n_rows": 200,
+      "n_cols": 7,
+      "data_hash": "b728a6d1753c6f94",
+      "row_set_size": 119
+    },
+    "Highest partnership by Wicket": {
+      "columns": [
+        "wickets",
+        "runs",
+        "partners",
+        "team",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "n_rows": 11,
+      "n_cols": 8,
+      "data_hash": "88eed25213eaa07b",
+      "row_set_size": 11
+    },
+    "Highest Partnerships by Runs": {
+      "columns": [
+        "partners",
+        "runs",
+        "wickets",
+        "team",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "n_rows": 100,
+      "n_cols": 8,
+      "data_hash": "f88370cbc6b20f17",
+      "row_set_size": 100
+    },
+    "List of Hundred Partnerships": {
+      "columns": [
+        "partners",
+        "runs",
+        "wickets",
+        "team",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "n_rows": 358,
+      "n_cols": 8,
+      "data_hash": "385ae0872562d768",
+      "row_set_size": 358
+    },
+    "Most Matches": {
+      "columns": [
+        "player",
+        "span",
+        "mat",
+        "runs",
+        "hs",
+        "ave",
+        "100",
+        "wkts",
+        "bbi",
+        "ave.1",
+        "5",
+        "ct",
+        "st"
+      ],
+      "n_rows": 100,
+      "n_cols": 13,
+      "data_hash": "7eb8208e8349cd7a",
+      "row_set_size": 100
+    },
+    "Most Matches by Captain": {
+      "columns": [
+        "player",
+        "span",
+        "mat",
+        "won",
+        "lost",
+        "tied",
+        "draw",
+        "nr",
+        "w/l",
+        "%w",
+        "%l",
+        "% tied",
+        "% draw",
+        "%nr",
+        "%"
+      ],
+      "n_rows": 75,
+      "n_cols": 15,
+      "data_hash": "2f70c3cdbf6b6f11",
+      "row_set_size": 75
+    },
+    "Most matches as an Umpire": {
+      "columns": [
+        "umpire",
+        "span",
+        "umpire.1"
+      ],
+      "n_rows": 85,
+      "n_cols": 3,
+      "data_hash": "ab2ca461009b9db8",
+      "row_set_size": 85
+    },
+    "List of 4 wickets in an Inning": {
+      "columns": [
+        "player",
+        "overs",
+        "mdns",
+        "runs",
+        "wkts",
+        "econ",
+        "team",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "n_rows": 100,
+      "n_cols": 11,
+      "data_hash": "072b529fec00e6ef",
+      "row_set_size": 100
+    },
+    "Most 4 wickets in an Inning": {
+      "columns": [
+        "player",
+        "span",
+        "mat",
+        "inns",
+        "balls",
+        "overs",
+        "mdns",
+        "runs",
+        "wkts",
+        "bbi",
+        "ave",
+        "econ",
+        "sr",
+        "4",
+        "5",
+        "10",
+        "4+"
+      ],
+      "n_rows": 100,
+      "n_cols": 17,
+      "data_hash": "d3b8f5e8f92b1b7e",
+      "row_set_size": 100
+    },
+    "Best 5 wickets in an Inning": {
+      "columns": [
+        "player",
+        "span",
+        "mat",
+        "inns",
+        "balls",
+        "overs",
+        "mdns",
+        "runs",
+        "wkts",
+        "bbi",
+        "ave",
+        "econ",
+        "sr",
+        "4",
+        "5",
+        "10"
+      ],
+      "n_rows": 34,
+      "n_cols": 16,
+      "data_hash": "6288e7affc9deaf9",
+      "row_set_size": 34
+    },
+    "Best Strike Rate in an Innings": {
+      "columns": [
+        "player",
+        "overs",
+        "mdns",
+        "runs",
+        "wkts",
+        "sr",
+        "team",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "n_rows": 100,
+      "n_cols": 11,
+      "data_hash": "bcbb5e857ddd0952",
+      "row_set_size": 100
+    },
+    "Best Econom rate in an Inning": {
+      "columns": [
+        "player",
+        "overs",
+        "mdns",
+        "runs",
+        "wkts",
+        "econ",
+        "team",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "n_rows": 100,
+      "n_cols": 11,
+      "data_hash": "dc37cf511ba97037",
+      "row_set_size": 100
+    },
+    "Best Bowling Figures in Inning": {
+      "columns": [
+        "player",
+        "overs",
+        "mdns",
+        "runs",
+        "wkts",
+        "econ",
+        "team",
+        "inns",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "n_rows": 100,
+      "n_cols": 12,
+      "data_hash": "2953655f83686ca8",
+      "row_set_size": 100
+    },
+    "Best Averages": {
+      "columns": [
+        "player",
+        "span",
+        "mat",
+        "overs",
+        "mdns",
+        "balls",
+        "runs",
+        "wkts",
+        "bbi",
+        "ave",
+        "econ",
+        "sr",
+        "4",
+        "5",
+        "10"
+      ],
+      "n_rows": 492,
+      "n_cols": 15,
+      "data_hash": "94c04866089ca7cd",
+      "row_set_size": 492
+    },
+    "Best Economy Rates": {
+      "columns": [
+        "player",
+        "span",
+        "mat",
+        "overs",
+        "mdns",
+        "balls",
+        "runs",
+        "wkts",
+        "bbi",
+        "ave",
+        "econ",
+        "sr",
+        "4",
+        "5",
+        "10"
+      ],
+      "n_rows": 100,
+      "n_cols": 15,
+      "data_hash": "2e33747ce9466c34",
+      "row_set_size": 100
+    },
+    "Best Bowling Strike Rates": {
+      "columns": [
+        "player",
+        "span",
+        "mat",
+        "overs",
+        "mdns",
+        "balls",
+        "runs",
+        "wkts",
+        "bbi",
+        "ave",
+        "econ",
+        "sr",
+        "4",
+        "5",
+        "10"
+      ],
+      "n_rows": 100,
+      "n_cols": 15,
+      "data_hash": "146be646c2e07596",
+      "row_set_size": 100
+    },
+    "Most Wickets": {
+      "columns": [
+        "player",
+        "span",
+        "mat",
+        "inns",
+        "balls",
+        "overs",
+        "mdns",
+        "runs",
+        "wkts",
+        "bbi",
+        "ave",
+        "econ",
+        "sr",
+        "4",
+        "5"
+      ],
+      "n_rows": 100,
+      "n_cols": 15,
+      "data_hash": "c77a03f19119bfff",
+      "row_set_size": 100
+    },
+    "Highest Strike Rate in Inning": {
+      "columns": [
+        "player",
+        "runs",
+        "balls",
+        "4s",
+        "6s",
+        "sr",
+        "team",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "n_rows": 100,
+      "n_cols": 11,
+      "data_hash": "38f158748614504f",
+      "row_set_size": 100
+    },
+    "List of 100s": {
+      "columns": [
+        "player",
+        "hs",
+        "runs scored in an inns",
+        "mins",
+        "balls",
+        "4s",
+        "6s",
+        "sr",
+        "team",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "n_rows": 100,
+      "n_cols": 13,
+      "data_hash": "6ebc219bab8ba7b6",
+      "row_set_size": 100
+    },
+    "Most Runs in a Series": {
+      "columns": [
+        "player",
+        "mat",
+        "inns",
+        "no",
+        "runs",
+        "hs",
+        "ave",
+        "bf",
+        "sr",
+        "100",
+        "50",
+        "0",
+        "4s",
+        "6s"
+      ],
+      "n_rows": 200,
+      "n_cols": 14,
+      "data_hash": "e3dfee2d0b18f3e8",
+      "row_set_size": 119
+    },
+    "Most 50s": {
+      "columns": [
+        "player",
+        "span",
+        "mat",
+        "inns",
+        "no",
+        "runs",
+        "hs",
+        "ave",
+        "bf",
+        "sr",
+        "100",
+        "50",
+        "0",
+        "4s",
+        "6s"
+      ],
+      "n_rows": 100,
+      "n_cols": 15,
+      "data_hash": "deaa10e0ecfa34dc",
+      "row_set_size": 100
+    },
+    "Most Ducks": {
+      "columns": [
+        "player",
+        "span",
+        "mat",
+        "inns",
+        "no",
+        "runs",
+        "hs",
+        "ave",
+        "bf",
+        "sr",
+        "100",
+        "50",
+        "0",
+        "4s",
+        "6s"
+      ],
+      "n_rows": 100,
+      "n_cols": 15,
+      "data_hash": "1fdda4d61670a351",
+      "row_set_size": 100
+    },
+    "Most 6s": {
+      "columns": [
+        "player",
+        "span",
+        "mat",
+        "inns",
+        "no",
+        "runs",
+        "hs",
+        "ave",
+        "bf",
+        "sr",
+        "100",
+        "50",
+        "0",
+        "4s",
+        "6s"
+      ],
+      "n_rows": 100,
+      "n_cols": 15,
+      "data_hash": "39665cadf946f3f6",
+      "row_set_size": 100
+    },
+    "Most 6s in an Inning": {
+      "columns": [
+        "player",
+        "runs scored in an inns",
+        "mins",
+        "balls",
+        "4s",
+        "6s",
+        "sr",
+        "team",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "n_rows": 100,
+      "n_cols": 12,
+      "data_hash": "a4f5e13d6ebb8005",
+      "row_set_size": 100
+    },
+    "Most runs": {
+      "columns": [
+        "player",
+        "span",
+        "mat",
+        "inns",
+        "no",
+        "runs",
+        "hs",
+        "ave",
+        "bf",
+        "sr",
+        "100",
+        "50",
+        "0",
+        "4s",
+        "6s"
+      ],
+      "n_rows": 150,
+      "n_cols": 15,
+      "data_hash": "bf7eccc6b12ae3e8",
+      "row_set_size": 150
+    },
+    "High Scores": {
+      "columns": [
+        "player",
+        "runs",
+        "mins",
+        "balls",
+        "4s",
+        "6s",
+        "sr",
+        "team",
+        "opposition",
+        "ground",
+        "match date",
+        "scorecard"
+      ],
+      "n_rows": 100,
+      "n_cols": 12,
+      "data_hash": "f1f61331eb54a0eb",
+      "row_set_size": 100
+    },
+    "Highest Averages": {
+      "columns": [
+        "player",
+        "span",
+        "mat",
+        "inns",
+        "no",
+        "runs",
+        "hs",
+        "ave",
+        "bf",
+        "sr",
+        "100",
+        "50",
+        "0",
+        "4s",
+        "6s"
+      ],
+      "n_rows": 100,
+      "n_cols": 15,
+      "data_hash": "24aebc400ea9007b",
+      "row_set_size": 100
+    },
+    "Highest Strike Rates": {
+      "columns": [
+        "player",
+        "span",
+        "mat",
+        "inns",
+        "no",
+        "runs",
+        "hs",
+        "ave",
+        "bf",
+        "sr",
+        "100",
+        "50",
+        "0",
+        "4s",
+        "6s"
+      ],
+      "n_rows": 100,
+      "n_cols": 15,
+      "data_hash": "e3a2b2748ad314e6",
+      "row_set_size": 100
+    }
+  },
+  "dedup_suggestions": []
+}

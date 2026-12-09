@@ -1,0 +1,132 @@
+---
+description: Project scope, tech stack constraints, and what is/isn't in bounds
+globs:
+alwaysApply: true
+---
+
+# Project Scope
+
+## 1. What this project is
+
+- **Name:** pydn-ai
+- **Purpose:** A natural-language-to-SQL assistant for analytics questions. Users ask in plain English; a **Pydantic AI agent** produces a **validated, read-only SQL query**; the system executes it and returns a **typed `QueryResult`** — never a raw LLM text blob.
+- **Stage:** Early MVP / training project. Core pipeline exists (agent, validation, DB, CLI, API, React UI). Active refactor: move schema and more domain boundaries onto **Pydantic models** and **Pydantic AI** wherever they fit.
+
+## 2. Tech stack (source of truth)
+
+Do not introduce a new language, framework, or major library outside this list without
+flagging it explicitly as a deviation and getting confirmation.
+
+- **Language(s):** Python 3.11+ (backend), JavaScript (frontend)
+- **Core framework:** **Pydantic v2** + **Pydantic AI** — the default for structured data, config, schema, and all LLM/agent work
+- **Frontend:** React 19 + Vite 6; `react-syntax-highlighter`, `recharts`
+- **Backend / API:** FastAPI + Uvicorn (request/response models are Pydantic `BaseModel`)
+- **Agent / LLM:** Pydantic AI `Agent`, `RunContext`, `ModelRetry`, `output_validator`, typed `deps_type`
+- **Schema:** Pydantic models in `app/schema.py` (or `app/schema/`) as the **source of truth** for tables, columns, FKs, and enums; DDL (`CREATE TABLE`), LLM prompt text, and seed metadata are **derived** from those models — not hand-written SQL strings
+- **Config:** `pydantic-settings` `BaseSettings` (or equivalent Pydantic settings pattern) for `.env` — not scattered `os.getenv()` calls in business logic
+- **Database:** SQLite (local dev, read-only); MySQL via `mysql-connector-python` (intended prod). No ORM — execution stays in `app/db.py` via raw SQL
+- **SQL safety:** sqlglot in `app/validation.py` (AST parse/validate). Complements Pydantic; does not replace it
+- **Cache/queue:** None
+- **Infra/hosting:** Local dev only for now
+- **CI/CD:** None configured
+- **Testing:** pytest, ruff
+
+**LLM providers (via settings):** OpenAI, Anthropic, Gemini, Ollama — `LLM_PROVIDER` / `LLM_MODEL`.
+
+## 3. In scope for this repo
+
+- NL-to-SQL pipeline: question → Pydantic AI agent → `SQLQuery` → sqlglot validation → read-only execution → `QueryResult`
+- **`app/service.py` `ask()`** as the single orchestration entry point (CLI + API)
+- CLI: `python -m app.main` / `pydn-ai`
+- HTTP API: `POST /api/query`, `GET /api/health`
+- React UI in `frontend/`
+- **Pydantic-defined database schema** (customers, products, orders, order_items) with derived:
+  - DDL for `scripts/seed_db.py`
+  - Schema context injected into the agent system prompt
+  - Domain enums/constraints (e.g. `ORDER_STATUSES`) as typed Pydantic `Literal` / `Enum`
+- Pydantic models for all structured boundaries: agent I/O (`SQLQuery`, `QueryResult`), API DTOs, settings, schema metadata
+- Pydantic AI patterns: typed deps (`AgentDeps`), `output_validator`, `ModelRetry` for self-correction
+- Local DB seeding: `scripts/seed_db.py` (consumes derived DDL from Pydantic schema)
+- SQL safety tests in `tests/test_agent.py`
+- Engine-agnostic DB via `DATABASE_URL` in settings
+
+## 4. Out of scope for this repo
+
+- **Write SQL:** INSERT, UPDATE, DELETE, DDL execution at runtime, multi-statement queries
+- **ORMs** (SQLAlchemy, Tortoise, Prisma, etc.) — schema is Pydantic-defined; execution is raw SQL
+- **Raw SQL strings as schema source of truth** — legacy `SCHEMA_SQL` constant is being replaced by Pydantic-derived DDL
+- **User auth / multi-tenancy**
+- **Dynamic per-user schemas** or RAG over live DB metadata (fixed Pydantic schema for now)
+- **Data admin UI** (CRUD for tables)
+- **Production infra** (Terraform, k8s, full deploy pipelines)
+- **Mobile / native apps**
+- **LLM fine-tuning**
+- **Streaming responses**
+- **Arbitrary runtime DB connections** — only configured `DATABASE_URL`
+- **Alternative agent frameworks** (LangChain, raw OpenAI SDK loops, etc.) unless explicitly approved
+
+## 5. Non-negotiable constraints
+
+- **Pydantic-first structured data.** If data crosses a boundary (agent ↔ service ↔ API ↔ config ↔ schema), model it with Pydantic — not dicts, tuples, or ad-hoc strings.
+- **Pydantic AI for LLM tasks.** NL→SQL translation, structured agent output, retry-on-validation, and deps injection use Pydantic AI — not hand-rolled chat loops.
+- **Schema source of truth is Pydantic.** Table/column/FK definitions live in Pydantic models. `CREATE TABLE` SQL and agent prompt schema blocks are generated from them. One definition, multiple consumers.
+- **Read-only SQL only.** `validate_select()` (sqlglot) + DB `EXPLAIN` before execution. DML/DDL rejected via `ModelRetry` / HTTP 422.
+- **Execution safety.** Hard `MAX_ROWS` wrap and `QUERY_TIMEOUT_SECONDS` at the DB layer, independent of LLM output.
+- **Single statement per request** — one SELECT (UNION/INTERSECT/EXCEPT allowed).
+- **Typed agent contract.** Agent `output_type` is `SQLQuery`; callers receive `QueryResult`. No unstructured LLM text as the public API.
+- **Revenue rule.** `SUM(quantity * unit_price)` from `order_items` — encoded in schema metadata and/or agent prompt, kept consistent with Pydantic schema docs.
+- **Secrets via settings/env only** — never hardcoded.
+- **Thin API layer.** `app/api.py` wraps `ask()`; no duplicated agent/validation/DB logic in routes.
+- **sqlglot stays for SQL AST safety** — Pydantic validates structure/types; sqlglot validates SQL semantics (SELECT-only, no injections).
+
+## 6. Team conventions worth knowing
+
+### Pydantic / Pydantic AI usage (preferred patterns)
+
+| Concern | Use | Avoid |
+|---|---|---|
+| DB schema (tables, columns, FKs) | Pydantic models + derived DDL/prompt | Hand-written `SCHEMA_SQL` string |
+| Agent output | `output_type=SQLQuery` | Parsing free-text SQL from LLM |
+| Agent deps | `@dataclass` / Pydantic model via `deps_type` | Global singletons |
+| Validation failures | `ModelRetry` in `output_validator` | Silent coercion |
+| API request/response | Pydantic `BaseModel` | Untyped dicts |
+| Environment config | `BaseSettings` in `app/settings.py` | `os.getenv()` in `agent.py` / `db.py` |
+| Column docs for LLM | `Field(description=...)` on schema models | Duplicated prose in prompt |
+
+### Layering (unchanged intent, Pydantic-aware)
+
+- `api.py` (HTTP, Pydantic DTOs) → `service.py` (orchestration) → `agent.py` (Pydantic AI) + `validation.py` (sqlglot) + `db.py` (execution)
+- `schema.py` owns Pydantic table models and exports: `to_ddl()`, `to_prompt_context()`, enums
+- `models.py` owns runtime I/O models (`SQLQuery`, `QueryResult`) — separate from schema metadata models if that keeps imports clean
+- Agent import stays side-effect-free: model/settings resolution at run time, not import time
+- CORS limited to `http://localhost:5173` in dev — do not widen to `*` without confirmation
+- Linting: ruff, line length 100, Python 3.11
+- See also: `architecture.mdc`, `api-design.mdc`, `security.mdc`, `testing.mdc`
+
+### Refactor status
+
+The Pydantic-first refactor is complete:
+
+1. `app/schema.py` — Pydantic table models with `to_ddl()` / `to_prompt_context()`
+2. `app/settings.py` — centralized `BaseSettings` for all env config
+3. `app/agent.py` — system prompt built from `DATABASE_SCHEMA.to_prompt_context()`
+4. `scripts/seed_db.py` and tests consume derived DDL
+5. `QueryRequest` lives in `app/models.py` alongside `QueryResult`
+
+## 7. Environments
+
+| Environment | Purpose | URL | Notes |
+|---|---|---|---|
+| local | Development | Backend: `http://localhost:8000` · Frontend: `http://localhost:5173` | SQLite. Seed: `python scripts/seed_db.py`. API: `uvicorn app.api:app --reload --port 8000`. UI: `cd frontend && npm run dev`. |
+| staging | Pre-prod | TBD | MySQL, read-only user, Pydantic Settings for prod-like config |
+| production | Live | TBD | Read-only MySQL. `guardrails.mdc` applies strictly |
+
+**Local setup:**
+1. `pip install -e ".[openai,dev]"` (add `pydantic-settings` when settings module lands)
+2. `.env` with provider key, `LLM_PROVIDER`, `LLM_MODEL`, `DATABASE_URL`
+3. `python scripts/seed_db.py`
+4. Start backend + frontend
+
+## 8. Keeping this file current
+
+Update when stack or Pydantic/schema conventions change — e.g. new tables, new agent tools, settings shape, or a move from SQLite to MySQL. Review in the same PR that makes this stale.

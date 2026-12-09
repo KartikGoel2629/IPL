@@ -1,0 +1,91 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IPL Insight — Ask the records</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+  <div class="pitch-glow" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="{% url 'home' %}">
+      <span class="brand-mark" aria-hidden="true">●</span>
+      <span class="brand-name">IPL Insight</span>
+    </a>
+    <div class="coverage-badge" role="status">
+      <span class="badge-kicker">Data coverage</span>
+      <strong>{{ coverage_seasons }}</strong>
+      <span class="badge-meta">as of {{ coverage_as_of }}</span>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="headline">
+      <p class="eyebrow">Read-only · Verified numbers · SQL you can audit</p>
+      <h1 id="headline">Ask the IPL<br>in plain English.</h1>
+      <p class="lede">
+        Career stats, hundreds, bowling figures, partnerships, season leaders —
+        answered from the database, never from a model’s memory.
+      </p>
+      {% if not schema_ready %}
+      <p class="schema-banner" role="note">
+        Schema is not loaded yet. Help, clarify, and out-of-scope routing already work.
+        Record answers unlock when the tables arrive.
+      </p>
+      {% endif %}
+      <ul class="pillars">
+        <li><span>01</span> Show the SQL</li>
+        <li><span>02</span> Refuse guesses</li>
+        <li><span>03</span> Measure accuracy</li>
+      </ul>
+    </section>
+
+    <section class="stage" aria-label="Ask a question">
+      <div id="panel" class="panel empty-panel">
+        <div id="empty-state" class="empty">
+          <div class="stumps" aria-hidden="true">
+            <i></i><i></i><i></i>
+          </div>
+          <h2>The pitch is set.</h2>
+          <p>Pick a sample or type a record question. Each ask is independent — nothing is remembered.</p>
+        </div>
+        <div id="result" class="result" hidden></div>
+      </div>
+
+      <form id="ask-form" class="ask-bar" novalidate>
+        {% csrf_token %}
+        <label class="sr-only" for="question">IPL question</label>
+        <div class="chips" role="list">
+          {% for chip in example_chips %}
+          <button type="button" class="chip" data-question="{{ chip }}">{{ chip }}</button>
+          {% endfor %}
+        </div>
+        <div class="composer">
+          <textarea
+            id="question"
+            name="question"
+            rows="2"
+            maxlength="{{ max_question_chars }}"
+            placeholder="Who has scored the most hundreds?"
+            required
+          ></textarea>
+          <div class="composer-meta">
+            <span id="count">0 / {{ max_question_chars }}</span>
+            <button type="submit" id="ask-btn" class="ask-btn">Ask the records</button>
+          </div>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>IPL Insight is a portfolio assistant, not an official BCCI product. Sources will be credited when tables load.</p>
+  </footer>
+  <script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

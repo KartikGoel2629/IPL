@@ -1,0 +1,91 @@
+---
+description: Testing standards - unit, integration, and end-to-end
+globs: ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", "**/*.py", "**/*.go", "**/*.java", "**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*_test.py", "**/test_*.py"]
+alwaysApply: false
+---
+
+# Testing Rules
+
+## 1. What needs tests
+
+- All new business logic (services, utility functions, domain rules) requires unit tests.
+- All new API endpoints require at least one integration test covering the success path and
+  the primary failure path (validation error, auth failure, not-found).
+- Bug fixes must include a regression test that fails on the old code and passes on the fix.
+- Pure UI presentation (styling-only changes) generally does not need new tests; interactive
+  component logic (form validation, conditional rendering based on state) does.
+
+## 2. Test structure — Arrange / Act / Assert
+
+def test_applies_free_shipping_for_orders_over_50():
+    # Arrange
+    order = build_order(subtotal=55, weight=2)
+
+    # Act
+    cost = calculate_shipping_cost(order)
+
+    # Assert
+    assert cost == 0
+
+- One logical assertion focus per test. If a test needs a paragraph to explain what it's
+  checking, split it.
+- Test names describe the behavior and condition, not the implementation:
+  `it("rejects login after 5 failed attempts")`, not `it("test login function")`.
+
+## 3. Coverage of edge cases
+
+For every unit under test, cover at minimum:
+
+- The expected/happy path.
+- Boundary values (0, negative numbers, empty string, empty array, max length).
+- Invalid/malformed input.
+- `null`/`undefined`/missing-field cases where the type system allows them.
+- Concurrency/race conditions for anything async and stateful, where relevant.
+
+class TestParseDiscountCode:
+    def test_parses_a_valid_code(self): ...
+    def test_returns_none_for_an_empty_string(self): ...
+    def test_returns_none_for_a_code_with_invalid_characters(self): ...
+    def test_is_case_insensitive(self): ...
+    def test_trims_leading_and_trailing_whitespace(self): ...
+
+## 4. Mocking and isolation
+
+- Unit tests mock external dependencies (network, database, filesystem, clock). Don't hit a
+  real database or real third-party API in a unit test.
+- Prefer dependency injection over module-level mocking hacks — design code to accept its
+  dependencies so tests can substitute fakes cleanly.
+- Mock at the boundary (the HTTP client, the repository interface), not deep internals — don't
+  mock so much that the test just re-asserts the implementation.
+- Integration tests may use a real (test) database or containerized dependency, but must be
+  isolated and repeatable — no shared mutable state between tests, no ordering dependencies.
+
+## 5. Determinism
+
+- No flaky tests. Tests must not depend on real wall-clock time, network availability, or
+  execution order. Freeze/mock time (`jest.useFakeTimers()`, `freezegun`, etc.) for anything
+  time-sensitive.
+- No `sleep(n)`-based waits for async conditions — wait on the actual condition/event instead.
+- Seed random data generators so failures are reproducible.
+
+## 6. Test data
+
+- Use factory/builder functions for constructing test fixtures (`buildUser({ role: "admin" })`)
+  instead of duplicating large literal objects across test files.
+- Keep fixtures minimal — only set the fields relevant to what's being tested, with sensible
+  defaults for the rest.
+
+## 7. What NOT to do
+
+- Don't write tests that just assert the mock was called (over-mocking) without checking real
+  behavior — that tests the test, not the code.
+- Don't disable or delete a failing test to make CI pass; fix the underlying issue or the test
+  itself, and if a test is genuinely obsolete, say so explicitly when removing it.
+- Don't chase 100% coverage as a goal in itself — prioritize testing behavior that matters
+  (business logic, edge cases, previously-broken code) over trivial getters/setters.
+
+## 8. Running tests
+
+- After writing or modifying code, run the relevant test suite before declaring the task done.
+  State clearly whether tests were actually run and what the result was — never claim "tests
+  pass" without having executed them.

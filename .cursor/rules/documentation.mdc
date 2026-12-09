@@ -1,0 +1,122 @@
+---
+description: Documentation standards - code comments, README, docstrings, changelogs
+globs: ["**/*.js", "**/*.py", "**/*.md"]
+alwaysApply: false
+---
+
+# Documentation Rules
+
+## 1. Code-level documentation
+
+- Public functions, classes, and modules get a docstring/JSDoc describing purpose, parameters,
+  return value, and any thrown errors/edge cases — private/internal helpers with obvious names
+  don't need one.
+- Document *why* a non-obvious decision was made inline, not what the code visibly does.
+
+
+def calculate_prorated_refund(subscription: Subscription, cancelled_at: datetime) -> int:
+    """Calculates the prorated refund amount for a subscription cancelled mid-cycle.
+
+    Args:
+        subscription: The active subscription being cancelled.
+        cancelled_at: The timestamp of cancellation.
+
+    Returns:
+        Refund amount in cents. Returns 0 if cancelled after the billing cycle ends.
+
+    Raises:
+        InvalidSubscriptionStateError: If the subscription is already cancelled.
+    """
+    # We round down to the nearest cent to avoid over-refunding, per finance policy FIN-114.
+    ...
+
+```python
+def calculate_prorated_refund(subscription: Subscription, cancelled_at: datetime) -> int:
+    """Calculate the prorated refund for a subscription cancelled mid-cycle.
+
+    Args:
+        subscription: The active subscription being cancelled.
+        cancelled_at: When the cancellation occurred.
+
+    Returns:
+        Refund amount in cents. 0 if cancelled after the billing cycle ends.
+
+    Raises:
+        InvalidSubscriptionStateError: If the subscription is already cancelled.
+    """
+```
+
+## 2. README requirements
+
+Every service/project README should include, at minimum:
+
+1. **What it is** — one paragraph, no jargon assumed.
+2. **Prerequisites** — language/runtime version, required tools.
+3. **Setup** — exact commands to install dependencies and configure environment
+   (`.env` variables needed, with description of each).
+4. **Running locally** — how to start the dev server, run in watch mode, etc.
+5. **Running tests** — exact command(s).
+6. **Project structure** — brief map of top-level directories and their purpose.
+7. **Deployment** — how/where this ships, or a link to the relevant runbook.
+
+Keep the README accurate — update it in the same PR that changes setup steps, scripts, or
+required environment variables. A stale README is worse than none.
+
+## 3. Architecture Decision Records (ADRs)
+
+For significant architectural decisions (choice of database, major library, cross-cutting
+pattern change), add a short ADR under `docs/adr/NNNN-title.md`:
+
+```markdown
+# 0007: Use PostgreSQL row-level security for multi-tenant data isolation
+
+## Status
+Accepted
+
+## Context
+We need to guarantee tenant data isolation as we move to a shared-database
+multi-tenant model. Application-level filtering alone has failed before (see incident INC-233).
+
+## Decision
+Enforce tenant isolation at the database layer using PostgreSQL RLS policies,
+in addition to application-level filtering as defense in depth.
+
+## Consequences
+- All new tables must define an RLS policy before going to production.
+- Adds a small query-planning overhead (~1-3ms observed in testing).
+- Local dev setup requires enabling RLS in the test database.
+```
+
+## 4. Changelog
+
+- Maintain `CHANGELOG.md` following [Keep a Changelog](https://keepachangelog.com) format,
+  grouped under `Added` / `Changed` / `Fixed` / `Removed` / `Security`.
+- Every user-facing change (new feature, bug fix, breaking change) gets an entry, written for
+  the consumer of the software, not as a copy of the commit message.
+
+```markdown
+## [2.4.0] - 2026-07-08
+### Added
+- Support for annual billing plans with a 15% discount.
+
+### Fixed
+- Tax rounding error that could undercharge orders by $0.01 in rare cases.
+
+### Security
+- Patched a session fixation vulnerability in the password reset flow.
+```
+
+## 5. API documentation
+
+- Keep OpenAPI/Swagger (or equivalent) specs in sync with actual endpoint behavior — update the
+  spec in the same PR as the code change, not as a follow-up.
+- Include realistic example request/response payloads, not just schema types.
+
+## 6. What not to document
+
+- Don't write comments that just restate the code (`// increment i by 1` above `i++`).
+- Don't leave large blocks of commented-out code "for reference" — delete it; git history
+  preserves it.
+- Don't document implementation details in a way that will go stale immediately (e.g. "as of
+  line 42 in `foo.ts`") — keep docs resilient to refactors by describing behavior/contracts,
+  not exact code locations.

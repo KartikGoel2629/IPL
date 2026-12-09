@@ -1,0 +1,14 @@
+django==5.1.8
+pydantic==2.11.7
+pydantic-settings==2.9.1
+httpx==0.28.1
+sqlglot==26.16.4
+python-dotenv==1.1.0
+pytest==8.3.5
+pytest-django==4.11.1
+mlflow==3.18.0
+deepeval==3.3.5
+# DeepEval 3.3 calls sentry_sdk.init(profiles_sample_rate=...), which Sentry SDK 3 rejects.
+sentry-sdk==2.22.0
+pandas==2.2.3
+openpyxl==3.1.5

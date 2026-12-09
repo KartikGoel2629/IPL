@@ -1,0 +1,82 @@
+---
+description: Code review checklist and standards - used both when reviewing and when self-checking before proposing a diff
+globs: [ "**/*.js", "**/*.jsx", "**/*.py",  "**/*.java" ]
+alwaysApply: false
+# Code Review Rules
+
+Apply this checklist both when explicitly asked to review code, and silently before proposing
+any non-trivial diff of your own — catch these issues before the human reviewer has to.
+
+## 1. Correctness
+
+- Does the code actually do what the PR/task describes? Trace through the logic against the
+  stated requirement, don't just check that it compiles/runs.
+- Are edge cases handled: empty input, `null`/`undefined`, zero, negative numbers, very large
+  input, concurrent access, network failure?
+- Are there off-by-one errors in loops, slices, or pagination?
+- Does error handling actually handle the error, or just catch-and-log-and-continue when it
+  should fail loudly (see `debugging.mdc`)?
+
+## 2. Consistency with the codebase
+
+- Does this follow existing patterns in the codebase for similar problems (same error-handling
+  style, same data-fetching approach, same naming conventions)? Flag inconsistency rather than
+  introducing a third way of doing something the codebase already does two ways.
+- Does it violate any rule in `coding-rules.mdc` or `architecture.mdc` (layer
+  violations, business logic in the wrong layer, etc.)?
+
+## 3. Security (see `security.mdc` for detail)
+
+- [ ] No hardcoded secrets or credentials
+- [ ] All external input validated at the boundary
+- [ ] No raw string concatenation into SQL/shell/file paths
+- [ ] Authorization checked at the object level, not just "is authenticated"
+- [ ] No sensitive data logged or over-exposed in API responses
+
+## 4. Tests
+
+- [ ] New logic has corresponding tests (see `testing.mdc`)
+- [ ] Tests actually assert meaningful behavior, not just that a mock was called
+- [ ] Bug fixes include a regression test
+- [ ] No flaky patterns (real timers, real network calls, order-dependent tests)
+
+## 5. Readability & maintainability
+
+- Can someone unfamiliar with this change understand it without asking the author? If not, is
+  that because of complexity that should be reduced, or missing comments explaining "why"?
+- Is naming clear and consistent (see `coding-rules.mdc` §1)?
+- Is there dead code, commented-out code, or leftover debug statements
+  (`console.log`, `print`, `debugger`) that should be removed?
+- Are functions/files an appropriate size, or is this a good moment to split something that's
+  grown too large?
+
+## 6. Performance red flags
+
+- N+1 queries, unbounded loops over unbounded data, missing pagination on new list endpoints
+  (see `performance.mdc`).
+- Expensive operations placed inside a render loop, request hot path, or per-item iteration
+  where they could be hoisted/batched.
+
+## 7. API & compatibility
+
+- Does this change break an existing API contract, database schema consumer, or shared type
+  used elsewhere (see `api-design.mdc`)?
+- If a migration is included, is it backward-compatible with the currently-deployed code
+  during rollout (no dropping a column the old code still reads)?
+
+## 8. Scope
+
+- Does the diff match the stated task, or does it include unrelated changes that should be
+  split into a separate PR (see `cursor-behaviour.mdc` §3)?
+- Are dependency additions justified and minimal?
+
+## 9. Giving review feedback
+
+When reviewing (as opposed to self-checking before proposing a diff), structure feedback by
+severity so the author can triage:
+
+- **Blocking** — bugs, security issues, broken tests: must be fixed before merge.
+- **Should fix** — real but non-blocking issues: maintainability, missing edge case handling.
+- **Nit / optional** — style preferences, minor suggestions: author's call.
+Be specific and cite the exact line/behavior — avoid vague feedback like "this could be
+cleaner" without saying what "cleaner" means here.

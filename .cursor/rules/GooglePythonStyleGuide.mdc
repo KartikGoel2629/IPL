@@ -1,0 +1,324 @@
+---
+description: Google Python Style Guide (condensed) — apply to all Python code
+globs: ["**/*.py"]
+alwaysApply: false
+---
+
+# Google Python Style Guide (Condensed)
+
+## Imports
+- Import packages/modules only — never individual functions or classes,
+  except symbols from `typing`, `collections.abc`, `typing_extensions`.
+- `import x` for modules/packages. `from x import y` when `y` is a module.
+  Use `as z` only to avoid name collisions, for a standard abbreviation
+  (`import numpy as np`), or if `y` is too long/generic.
+- Never use relative imports — always the full package path.
+- One import per line (`import os`, `import sys` — not `import os, sys`).
+- Order, top to bottom, each group sorted alphabetically, blank line between groups:
+  1. `from __future__ import ...`
+  2. Standard library
+  3. Third-party packages
+  4. Local/sub-package imports
+```python
+from __future__ import annotations
+
+import collections
+import sys
+
+from absl import app
+from absl import flags
+import numpy as np
+
+from myproject.backend import huxley
+from myproject.backend.hgwells import time_machine
+```
+
+## Exceptions
+- Use built-in exception classes when they fit (e.g. `ValueError` for bad args).
+- Never use bare `except:` or catch `Exception`/`BaseException` unless
+  re-raising, or isolating a failure point (e.g. protecting a worker thread).
+- Keep `try` blocks minimal — only the line(s) that can actually raise.
+- Custom exceptions must inherit from an existing exception class and end in `Error`.
+- Don't use `assert` for argument validation or control flow — only for
+  things that could be safely removed without changing behavior (or in tests).
+- Use `finally` for cleanup that must always run.
+
+## Mutable Global State
+- Avoid it. If unavoidable, name it `_leading_underscore`, expose it only
+  through public functions, and comment why it's needed.
+- Module-level constants are fine and encouraged: `_MAX_RETRIES = 3` (internal),
+  `DEFAULT_TIMEOUT = 30` (public API). Always `ALL_CAPS`.
+
+## Nested Functions/Classes
+- Fine when closing over a local variable. Don't nest purely to hide from
+  module users — prefix with `_` at module level instead so tests can still reach it.
+
+## Comprehensions & Generators
+- Comprehensions are good for simple cases: one `for`, one optional `if`.
+- Never stack multiple `for` clauses or multiple conditions in one comprehension —
+  fall back to a normal loop for anything complex. Readability over brevity.
+```python
+# Bad — hard to read, multiple for clauses
+result = [(x, y) for x in range(10) for y in range(5) if x * y > 10]
+
+# Good — simple, single for + filter
+result = [mapping_expr for value in iterable if filter_expr]
+
+# Good — fall back to a loop when it gets complex
+result = []
+for x in range(10):
+    for y in range(5):
+        if x * y > 10:
+            result.append((x, y))
+```
+- Use generator expressions (`(x for x in ...)`) over `map()`/`filter()`/`lambda`.
+- Generator docstrings use `Yields:` not `Returns:`.
+
+## Iterators & Operators
+- Use built-in iteration directly: `for k in d`, `if x in items`, `for line in f`.
+- Don't use `.keys()` or `.readlines()` just to iterate.
+
+## Lambdas
+- OK for one-liners only. If it's >1 line or >60–80 chars, use a named nested function.
+- For common ops (multiply, add), prefer `operator.mul` etc. over a lambda.
+
+## Conditional (Ternary) Expressions
+- OK for simple cases where each part fits on one line:
+  `result = 'yes' if predicate(value) else 'no'`
+- If it gets long or nested, use a full `if/else` statement instead.
+
+## Default Argument Values
+- Never use a mutable object (list, dict, set) as a default value — it's
+  evaluated once at import time and shared across calls.
+```python
+# Bad
+def foo(a, b=[]): ...
+
+# Good
+def foo(a, b: list | None = None):
+    if b is None:
+        b = []
+```
+- Empty tuple `()` is fine as a default since tuples are immutable.
+
+## Properties
+- Use `@property` only when access should look like a plain attribute but
+  involves cheap, non-surprising computation. Don't use it just to wrap a
+  trivial get/set — make the attribute public instead.
+- Don't use properties for logic a subclass might need to override/extend.
+
+## Truthiness
+- Use implicit truthiness: `if foo:` not `if foo != []:`.
+- Always use `if foo is None:` (never `==`) to check for `None` specifically —
+  a value can be falsy without being `None`.
+- Never compare a bool to `False`/`True` with `==` — use `if not x:`.
+- For sequences, `if seq:` / `if not seq:` — not `if len(seq):`.
+- For integers that might legitimately be `0`, compare explicitly
+  (`if x is not None:`) rather than relying on implicit falsiness.
+```python
+# Bad
+if len(users) == 0:
+    print('no users')
+
+if x == False:
+    handle()
+
+def f(x=None):
+    x = x or []  # bug: also replaces a legitimately falsy value like 0 or ''
+
+# Good
+if not users:
+    print('no users')
+
+if not x:
+    handle()
+
+def f(x=None):
+    if x is None:
+        x = []
+```
+
+## Decorators
+- Use judiciously, only with a clear win (DRY, enforcing invariants).
+- Never use `@staticmethod` — write a module-level function instead.
+- Use `@classmethod` only for named constructors or class-wide state.
+- Write unit tests for any custom decorator; avoid external dependencies
+  (files, sockets, DB) inside a decorator body.
+
+## Power Features to Avoid
+- Avoid metaclasses, bytecode manipulation, dynamic inheritance, reflection
+  hacks (`getattr` abuse), `__del__` for cleanup, import hacks.
+- Standard-library uses of these (e.g. `abc.ABCMeta`, `dataclasses`, `enum`) are fine.
+
+## Type Annotations
+- Strongly encouraged, especially for public APIs and code that's tricky or
+  error-prone. Not mandatory for every internal function.
+- Use `X | None`, not implicit `Optional` behavior (`def f(a: str = None)` is wrong).
+```python
+def f(a: int) -> list[int]: ...
+a: SomeType = some_func()
+```
+- Prefer abstract types in signatures (`Sequence`, `Mapping`) over concrete
+  ones (`list`, `dict`), except for concrete return types like `tuple[int, str]`.
+- Always specify generic type parameters: `Sequence[int]`, not bare `Sequence`.
+- Don't annotate `self`/`cls`; don't annotate `__init__` return (`None` is implied).
+- One parameter per line once a signature needs wrapping; align closing `)` with `def`.
+
+## Files & Resources
+- Always use `with open(...) as f:` — never rely on `__del__` to close files/sockets/connections.
+- For non-context-manager file-likes, use `contextlib.closing()`.
+
+## Threading
+- Don't rely on atomicity of built-in types (dicts, etc.) across threads.
+- Prefer `queue.Queue` for inter-thread communication; otherwise
+  `threading.Condition`/locks — not ad hoc shared state.
+
+---
+
+# Formatting
+
+## Layout
+- **Indent 4 spaces, never tabs.** Max line length **80 characters**
+  (exceptions: long imports, URLs/paths in comments, pylint disable comments).
+- No backslash line continuation — use implicit joining inside `()`/`[]`/`{}`.
+- Two blank lines between top-level defs; one blank line between methods.
+- No blank line immediately after a `def` line.
+- Trailing commas required only when the closing bracket is on its own line,
+  or for single-element tuples: `onesie = (foo,)`.
+
+## Whitespace
+- No spaces just inside `()`/`[]`/`{}`, and none before `,` `;` `:`.
+- No spaces around `=` for keyword args/defaults — **except** when a type
+  annotation is present: `def f(x: int = 0)` but `def f(x=0)`.
+- Don't vertically align `=`, `:`, `#` across lines — it's a maintenance burden.
+- Single space around binary operators (`==`, `<`, `and`, `or`, `in`, `is`).
+
+## Parentheses
+- Don't wrap `if`/`while`/`return` conditions in unneeded parens:
+  `if foo:` not `if (foo):`; `return spam, beans` not `return (spam, beans)`.
+```python
+# Bad
+if (x):
+    bar()
+spam( ham[ 1 ], { 'eggs': 2 } )
+def complex(real, imag = 0.0): ...
+def complex(real, imag: float=0.0): ...
+
+# Good
+if x:
+    bar()
+spam(ham[1], {'eggs': 2})
+def complex(real, imag=0.0): ...
+def complex(real, imag: float = 0.0): ...  # spaces required with a type annotation
+```
+
+## Statements
+- One statement per line. `if foo: bar()` is OK only if it fits on one line
+  and there's no `else`. Never do this for `try`/`except`.
+
+## Strings
+- Use f-strings, `%`, or `.format()` — never build strings with repeated `+`.
+- Never accumulate strings with `+=` in a loop — append to a list and
+  `''.join(...)`, or use `io.StringIO`.
+```python
+# Bad — can degrade to quadratic time
+employee_table = '<table>'
+for last, first in employees:
+    employee_table += f'<tr><td>{last}, {first}</td></tr>'
+employee_table += '</table>'
+
+# Good
+rows = ['<table>']
+for last, first in employees:
+    rows.append(f'<tr><td>{last}, {first}</td></tr>')
+rows.append('</table>')
+employee_table = ''.join(rows)
+```
+- Pick `'` or `"` and stay consistent within a file; switch only to avoid escaping.
+- Multi-line strings use `"""`, always for docstrings.
+- **Logging:** pass the pattern string as a literal with `%s`-style args,
+  never an f-string — this avoids wasted formatting work when the log
+  level is disabled, and keeps the pattern queryable as a static field.
+```python
+# Bad — always formats the string, even if info logging is off
+logging.info(f'Current $PAGER is: {pager}')
+
+# Good — only formats if this log level is actually enabled
+logging.info('Current $PAGER is: %s', pager)
+```
+- **Error messages:** must precisely describe the actual condition, make
+  interpolated values clearly identifiable, and stay easy to grep for.
+
+## TODOs
+```python
+# TODO: crbug.com/192795 - Investigate cpufreq optimizations.
+```
+Format: `TODO:` + a link/bug reference + ` - ` + explanation. Don't just name a person.
+
+---
+
+# Docstrings & Comments
+
+- Every module, and every public/non-trivial/non-obvious function, class,
+  and method needs a `"""triple-double-quoted"""` docstring.
+- Docstring = one-line summary (≤80 chars, ends in `.`/`?`/`!`), blank line,
+  then details if needed.
+- Function docstrings use `Args:`, `Returns:` (or `Yields:` for generators),
+  `Raises:` sections as needed:
+```python
+def fetch_rows(table: Table, keys: Sequence[str]) -> Mapping[str, tuple[str, ...]]:
+    """Fetches rows from a table.
+
+    Args:
+        table: An open Table instance.
+        keys: Row keys to fetch.
+
+    Returns:
+        A dict mapping each key to its row data.
+
+    Raises:
+        IOError: If the table can't be accessed.
+    """
+```
+- Class docstrings describe what an *instance represents*, with an
+  `Attributes:` section for public attributes.
+- A method overriding a base class with `@override` needs no docstring
+  unless its behavior meaningfully differs from the base.
+- Comments explain **why**, not what the code already says. Use full
+  sentences with proper punctuation.
+- Comments start ≥2 spaces after code, `#` + 1 space before text.
+
+---
+
+# Naming
+
+| Type | Public | Internal |
+|---|---|---|
+| Packages/Modules | `lower_with_under` | `_lower_with_under` |
+| Classes/Exceptions | `CapWords` | `_CapWords` |
+| Functions/Methods | `lower_with_under()` | `_lower_with_under()` |
+| Constants | `CAPS_WITH_UNDER` | `_CAPS_WITH_UNDER` |
+| Variables (global/local/instance) | `lower_with_under` | `_lower_with_under` |
+
+- Be descriptive; avoid unclear abbreviations and needless type-in-name
+  (`id_to_name_dict`).
+- Single-character names only for: loop counters (`i, j, k`), exception var
+  `e`, file handle `f`, unconstrained private type vars (`_T`), or names
+  matching a paper's established math notation.
+- Never use `__dunder__`-style names for your own attributes — prefer a
+  single leading underscore for "internal."
+- No dashes in package/module/file names. Always `.py` extension.
+
+---
+
+# Function Length & Structure
+- No hard limit, but reconsider splitting a function once it passes ~40 lines.
+- `if __name__ == '__main__':` guard around your main logic; put real logic
+  in a `main()` function, not loose top-level code.
+
+---
+
+# Golden Rule
+**Be consistent.** Match the style already present in the file you're editing
+before applying these rules from scratch. Global style exists so everyone
+shares a vocabulary — local consistency still matters within a file.

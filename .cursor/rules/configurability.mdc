@@ -1,0 +1,113 @@
+---
+description: Configuration and environment management - env vars, feature flags, config validation
+globs: ["**/*.py", "**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", "**/*.go", "**/*.java", "**/config/**", "**/*.env*", "**/settings.py", "**/*.yaml", "**/*.yml", "**/*.toml"]
+alwaysApply: false
+---
+
+# Configuration Rules
+
+## 1. Config vs. code   
+
+- Anything that legitimately differs between environments (dev/staging/prod) — URLs, timeouts,
+  feature toggles, rate limits, third-party endpoint URLs — belongs in config, not hardcoded
+  in source.
+- Anything that should *never* differ between environments (business logic, validation rules)
+  should **not** be made configurable just because it's convenient — over-configurability
+  hides bugs and multiplies the number of states that need testing.
+- A value is a config candidate if changing it should not require a code deploy. If changing
+  it *does* require a deploy anyway, hardcoding it as a named constant is often simpler and
+  clearer than adding a config knob nobody will actually use independently of a deploy.
+
+```python
+# Bad — hardcoded, differs silently between environments via manual edits
+API_TIMEOUT = 30
+DATABASE_URL = "postgres://prod-db.internal:5432/app"
+
+# Good — read from environment, fails loudly if missing
+import os
+
+API_TIMEOUT = int(os.environ.get("API_TIMEOUT_SECONDS", "30"))
+DATABASE_URL = os.environ["DATABASE_URL"]  # raises KeyError if unset — good, fail fast
+```
+
+## 2. Validate config at startup, not at use-time
+
+- Required config should be validated once, at application startup — fail fast with a clear
+  error naming the missing/invalid variable, rather than failing deep in a request handler
+  hours later when that code path is finally hit.
+- Prefer a typed config schema (Pydantic `BaseSettings`, a typed config class, etc.) over
+  scattering `os.environ.get(...)` calls throughout the codebase — one source of truth makes
+  it obvious what config the app actually depends on.
+
+```python
+# Bad — config read ad hoc throughout the codebase, fails only when this path runs
+def send_email(to, body):
+    api_key = os.environ.get("SENDGRID_API_KEY")  # might be None, fails silently later
+    ...
+
+# Good — centralized, validated once at startup
+from pydantic_settings import BaseSettings
+
+class Settings(BaseSettings):
+    sendgrid_api_key: str
+    api_timeout_seconds: int = 30
+    database_url: str
+
+settings = Settings()  # raises at import/startup if a required var is missing
+```
+
+## 3. Defaults
+
+- Give safe, conservative defaults for optional config (e.g. shorter timeouts, feature flags
+  defaulting to off) — never default a security-relevant setting to the permissive option
+  (e.g. don't default `DEBUG=True` or `CORS_ORIGINS=*`).
+- Required config (secrets, DB connection strings) should have **no default** — force it to be
+  explicitly set per environment rather than silently falling back to a dev value in
+  production.
+
+## 4. Feature flags
+
+- Feature flags should have a clear owner and an expiry/cleanup plan — a flag that's been at
+  100% rollout for months with no cleanup ticket is tech debt, not configurability.
+- Don't nest feature flags inside one another to create combinatorial states that are never
+  actually tested together.
+- Flag checks belong at the boundary of the feature (one clean branch point), not scattered
+  as repeated `if flag_enabled("x")` checks throughout unrelated modules.
+- Kill-switch flags (ones meant for emergency disable) should be checked independently of the
+  normal deploy pipeline — i.e. flippable without a code deploy, since the point is to disable
+  something *faster* than a deploy would allow.
+
+## 5. Secrets are config, but need extra care
+
+- Secrets are a subset of config — same "read from environment, validate at startup" rules
+  apply — but see `security.mdc` section 1 for the additional rules around never logging,
+  committing, or hardcoding them.
+- Don't put secrets in the same plain config file as non-sensitive settings unless that file
+  is itself encrypted/access-controlled (e.g. don't mix `API_TIMEOUT=30` and
+  `STRIPE_SECRET_KEY=sk_live_...` in a checked-in `config.yaml`).
+
+## 6. Per-environment config files
+
+- If using per-environment files (`.env.development`, `.env.staging`, `.env.production`),
+  keep their *keys* in sync across environments — a variable present in `staging` but missing
+  from `production`'s schema is a deploy-time bug waiting to happen. Only `.env.example` (with
+  placeholder values, no real secrets) should be committed to version control.
+- Document every config variable's purpose, valid values, and whether it's required — either
+  inline as a comment next to the schema definition, or in a config reference doc referenced
+  from `documentation.mdc`.
+
+## 7. Runtime vs. build-time config
+
+- Be explicit about which config is resolved at build time (baked into the artifact — e.g.
+  frontend `NEXT_PUBLIC_*` vars) versus runtime (read fresh when the process starts). Mixing
+  these up is a common source of "I changed the env var but nothing happened" bugs, since
+  build-time config requires a rebuild, not just a restart.
+- Never put secrets in build-time/client-exposed config — anything baked into a frontend
+  bundle is publicly visible.
+
+## 8. When in doubt
+
+If a config change would weaken a security default (widen CORS, disable a validation check,
+turn off TLS verification "just for this environment"), treat it the same as a security
+control change — flag it explicitly per `security.mdc` section 10 rather than applying it
+silently.

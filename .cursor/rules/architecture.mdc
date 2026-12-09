@@ -1,0 +1,85 @@
+---
+description: Project architecture, layering, and structural conventions
+globs: [ "**/*.js", "**/*.jsx", "**/*.py", "**/*.java"]
+alwaysApply: false
+---
+
+# Architecture Rules
+
+## 1. Layered separation of concerns
+
+Maintain clear boundaries between layers. A typical service should separate:
+
+- **Presentation / API layer** — controllers, route handlers, GraphQL resolvers. Only
+  responsible for parsing input, calling the application layer, and shaping the response.
+- **Application / service layer** — business logic and use-case orchestration. No HTTP
+  concepts (no `req`/`res`), no direct SQL.
+- **Domain layer** — core entities, value objects, business rules. No framework dependencies.
+- **Data access layer** — repositories/DAOs that talk to the database, cache, or external APIs.
+  No business logic here — only fetch/persist.
+
+
+**Rule of thumb:** a controller should never contain a SQL query, and a repository should
+never contain business rules like pricing or eligibility logic.
+
+## 2. Dependency direction
+
+- Dependencies point inward: API → services → domain. Domain code must never import from the
+  API or infra layers.
+- Depend on interfaces/abstractions at layer boundaries so implementations (e.g. which
+  database, which payment provider) can be swapped without touching business logic.
+
+# Bad — service layer directly coupled to a specific ORM
+class OrderService:
+    async def create_order(self, data):
+        return await Order.objects.acreate(**data)
+
+# Good — service depends on an interface, not an implementation
+class OrderService:
+    def __init__(self, order_repo: OrderRepository):
+        self._order_repo = order_repo
+
+    async def create_order(self, data: CreateOrderInput) -> Order:
+        return await self._order_repo.save(Order.create(data))
+
+## 3. Module boundaries
+
+- Group code by feature/domain (`features/billing/`, `features/auth/`) rather than by
+  technical type (`controllers/`, `models/`, `views/` flattened across the whole app) once the
+  project grows past a handful of files — this keeps related logic co-located.
+- A feature module should expose a small, deliberate public surface (e.g. `index.ts` barrel
+  file with only what other modules need) and keep internals private.
+- Avoid circular dependencies between modules. If module A needs something from module B and
+  B needs something from A, extract the shared piece into a third module both can depend on.
+
+## 4. State management (frontend)
+
+- Keep server state (data fetched from APIs) and client/UI state (form inputs, modal open/closed)
+  conceptually separate. Use a data-fetching library (React Query, SWR, Apollo) for the former;
+  local component state or a lightweight store for the latter.
+- Avoid putting everything in a single global store. Scope state to where it's needed —
+  component state first, then lifted state, then global store only for genuinely
+  cross-cutting concerns (auth session, theme, feature flags).
+
+## 5. Configuration & environment
+
+- All environment-specific values (URLs, feature flags, timeouts) come from config/env, never
+  hardcoded inline in business logic.
+- Centralize config loading in one module (`config/index.ts`) that validates required env vars
+  at startup and fails fast if any are missing, rather than failing deep in a request handler.
+
+## 6. New architectural decisions
+
+- Any change that introduces a new pattern (new state management library, new architectural
+  layer, new communication style like moving from REST to events) should be flagged explicitly
+  as an architectural decision, not folded silently into a feature PR.
+- Prefer boring, proven patterns over novel ones unless there's a documented reason
+  (performance requirement, specific constraint) the standard approach doesn't meet.
+
+## 7. Scaling considerations
+
+- Design for horizontal scalability by default: no in-memory state that assumes a single
+  server instance (e.g. in-process caches for data that must be consistent across replicas,
+  or scheduling that assumes one process) — use shared storage (Redis, DB) instead.
+- Keep request handlers stateless. Any state that must persist across requests belongs in a
+  database, cache, or queue — not in module-level variables.

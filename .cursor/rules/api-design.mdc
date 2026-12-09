@@ -1,0 +1,107 @@
+---
+description: API design conventions - REST, error handling, versioning
+globs: ["**/routes/**", "**/controllers/**", "**/handlers/**", "**/routers/**", "**/endpoints/**", "**/api/**", "**/server/**", "**/graphql/**"]
+alwaysApply: false
+---
+
+# API Design Rules
+
+## 1. Resource naming
+
+- Use plural nouns for collections: `/users`, `/orders`, not `/user`, `/getOrders`.
+- Nest resources to express relationships, but limit nesting to one level where possible:
+  `/orders/{orderId}/items` is fine; `/users/{id}/orders/{id}/items/{id}/reviews` is not.
+- Use kebab-case for multi-word path segments: `/password-reset-requests`.
+- No verbs in REST endpoint paths — the HTTP method is the verb.
+
+## 2. HTTP methods and status codes
+
+| Method | Use for | Idempotent |
+|--------|---------|------------|
+| GET | Retrieve a resource/collection | Yes |
+| POST | Create a resource / trigger an action | No |
+| PUT | Replace a resource entirely | Yes |
+| PATCH | Partially update a resource | No |
+| DELETE | Remove a resource | Yes |
+
+Use accurate status codes, not just `200`/`500` for everything:
+
+- `200 OK` — successful GET/PUT/PATCH
+- `201 Created` — successful POST that created a resource (include `Location` header)
+- `204 No Content` — successful action with no body (e.g. DELETE)
+- `400 Bad Request` — malformed/invalid input
+- `401 Unauthorized` — missing/invalid authentication
+- `403 Forbidden` — authenticated but not allowed
+- `404 Not Found` — resource doesn't exist (or, deliberately, to avoid leaking existence)
+- `409 Conflict` — state conflict (duplicate resource, version mismatch)
+- `422 Unprocessable Entity` — well-formed but semantically invalid
+- `429 Too Many Requests` — rate limited
+- `500 Internal Server Error` — unhandled server fault (should be rare, not a catch-all)
+
+## 3. Consistent response shape
+
+Pick one envelope convention and apply it everywhere in the API — don't mix shapes across
+endpoints.
+
+```json
+// Success
+{
+  "data": { "id": "123", "name": "Ada Lovelace" },
+  "meta": { "requestId": "abc-123" }
+}
+
+// Error
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Email is required",
+    "details": [{ "field": "email", "issue": "required" }]
+  }
+}
+```
+
+- Error responses always include a machine-readable `code` in addition to a human-readable
+  `message`, so clients can branch on it without string-matching.
+- Never return raw stack traces or internal error text to the client in production.
+
+## 4. Pagination, filtering, sorting
+
+- Paginate any collection endpoint that could grow unbounded. Prefer cursor-based pagination
+  for large/frequently-changing datasets, offset-based for small/stable ones.
+
+- Document default and max page size. Never allow an unbounded `limit`.
+- Use `-field` / `field` convention (or explicit `sort=field&order=desc`) consistently for sort
+  direction.
+
+## 5. Versioning
+
+- Version the API explicitly from day one (`/v1/...` in the URL, or an `Accept` header/media
+  type version) — don't ship an unversioned API and try to retrofit versioning later.
+- Never make a breaking change to a released version. Breaking = removing/renaming a field,
+  changing a field's type, changing status code semantics, or changing required-ness of input.
+  Additive changes (new optional field) are non-breaking.
+- Deprecate old versions with a clear sunset date communicated via response headers or docs,
+  not by silently breaking them.
+
+## 6. Idempotency
+
+- `PUT` and `DELETE` must be idempotent: calling them N times has the same effect as calling
+  once.
+- For `POST` endpoints that can be safely retried by clients (e.g. payment creation), support an
+  `Idempotency-Key` header so retries don't create duplicate resources.
+
+## 7. Input validation & documentation
+
+- Validate all inputs against a schema (see `security.mdc`) and return `400`/`422` with
+  field-level detail on failure — don't let invalid input reach business logic.
+- Every endpoint should have accompanying API documentation (OpenAPI/Swagger spec, or
+  equivalent) kept in sync with the implementation — update the spec in the same PR as the
+  endpoint change.
+
+## 8. Backward compatibility for clients
+
+- When adding a field to a response, it must be optional/nullable-safe for existing clients
+  that don't expect it.
+- When changing behavior that existing integrations depend on (webhook payload shape, error
+  format), treat it as a breaking change requiring a new version — flag this explicitly rather
+  than shipping silently.

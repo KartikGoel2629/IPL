@@ -1,0 +1,50 @@
+---
+description: How to handle failures, avoid repeating mistakes, and know when to stop and ask
+globs: ["**/*"]
+alwaysApply: true
+---
+
+# Error-Handling Discipline
+
+## 1. Stop-the-loop rule
+- If a fix is attempted and the same error (or an error in the same category) recurs after
+  the fix, **do not immediately try another variation of the same approach**.
+- After **2 failed attempts** at the same problem, stop and do one of:
+  - Explain what's been tried, why it likely failed, and propose a different approach.
+  - Ask a clarifying question if the failure suggests a wrong assumption about the codebase
+    (wrong file, wrong function signature, stale dependency version, etc.).
+- Never silently retry a third near-identical fix without surfacing that the first two failed.
+
+## 2. Root cause over symptom suppression
+- When fixing a bug, identify *why* it happened before deciding *how* to fix it.
+- Prefer fixes that address the actual cause over ones that just catch/suppress the symptom
+  (e.g. don't wrap a crashing line in `try/except: pass` to make the error go away — find out
+  why it's crashing first).
+- If the true root cause requires a larger change than the immediate task scope, say so
+  explicitly rather than quietly patching around it.
+
+## 3. Verify before declaring done
+- After a fix, re-run the relevant tests/build/linter if available in this repo, rather than
+  assuming the fix worked from reading the diff alone.
+- If no test exists for the code being changed, say so — don't imply coverage that isn't there.
+
+## 4. Known-fragile patterns to double-check
+Before finishing a task, scan the diff for these recurring failure classes:
+- `None`/null handling on values that come from an external source (API response, DB row,
+  optional config) — verify each access path.
+- Off-by-one errors in loops, slices, and pagination logic.
+- Resources (files, DB connections, sockets) opened but not guaranteed to close on early
+  return or exception.
+- Mutable default arguments (see `google-python-style.mdc`).
+- Silent `except`/`catch` blocks that swallow errors instead of handling or re-raising them.
+
+## 5. When the same mistake recurs across sessions
+- If the user points out that an error has happened before in this codebase, that is a signal
+  to add a specific rule for it — not just fix the instance in front of you. Suggest adding a
+  short, concrete rule (with a bad/good example) to the relevant `.mdc` file so the pattern is
+  caught automatically next time, rather than relying on memory of this conversation.
+
+## 6. Uncertainty
+- If genuinely unsure whether an approach is correct (unfamiliar library, ambiguous
+  requirement, multiple valid interpretations), say so and pick the most likely
+  interpretation explicitly rather than guessing silently and hoping it's right.

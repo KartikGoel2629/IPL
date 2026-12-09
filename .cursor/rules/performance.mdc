@@ -1,0 +1,98 @@
+---
+description: Performance standards - profiling before optimizing, common anti-patterns to avoid
+globs: [ "**/*.js", "**/*.jsx", "**/*.py", "**/*.go", "**/*.sql"]
+alwaysApply: false
+---
+
+# Performance Rules
+
+## 1. Measure before optimizing
+
+- Never optimize based on a hunch. Profile or benchmark first to confirm where time/memory is
+  actually being spent — the bottleneck is often not where intuition says it is.
+- When proposing a performance fix, state what was measured (query time, render count, bundle
+  size, response latency) and the expected improvement, not just "this should be faster."
+- Don't sacrifice readability for a micro-optimization with no measured impact. Clear code
+  that runs in 12ms beats clever code that runs in 11ms.
+
+## 2. Database performance
+
+- Every query on a table beyond trivial size should be backed by an appropriate index. Check
+  `EXPLAIN`/`EXPLAIN ANALYZE` output for sequential scans on large tables before shipping a new
+  query.
+- Avoid N+1 queries: fetching a list, then querying per-item in a loop. Use eager loading /
+  `JOIN` / batched `IN` queries instead.
+
+# Bad — N+1 query
+orders = Order.objects.all()
+for order in orders:
+    order.customer = Customer.objects.get(id=order.customer_id)
+
+# Good — single query with a join/select_related
+orders = Order.objects.select_related("customer").all()
+- Select only the columns actually needed (`SELECT id, name` not `SELECT *`) when the table
+  has large/unused columns (blobs, long text fields).
+- Paginate any query that can return an unbounded number of rows (see `api-design.mdc`).
+
+## 3. Caching
+
+- Cache expensive, frequently-repeated, rarely-changing computations or queries — but always
+  define an explicit invalidation strategy before adding a cache. A cache without an
+  invalidation plan is a future bug.
+- Set explicit TTLs; don't cache indefinitely by default.
+- Be explicit about cache key design to avoid leaking data across users/tenants (e.g. include
+  the user/tenant ID in the key when the cached value is user-specific).
+
+## 4. Frontend performance
+
+- Avoid unnecessary re-renders: memoize expensive computations (`useMemo`) and stable callback
+  references (`useCallback`) where profiling shows a real re-render cost — not reflexively on
+  every component.
+- Code-split large routes/components with dynamic `import()` so initial bundle size stays
+  small; don't ship the entire app in one bundle.
+- Virtualize long lists (hundreds+ of rows) instead of rendering every item to the DOM at once.
+- Watch bundle size when adding a new dependency — a large library for a small utility need
+  (e.g. a full date library for one format call) is a real cost; flag it.
+
+## 5. Backend / API performance
+
+- Avoid synchronous blocking work on the request path for anything slow (large computation,
+  external API calls that aren't required for the response) — move it to a background job/queue
+  where the response doesn't need to wait.
+- Set timeouts on all outbound network calls (HTTP requests, DB queries) — no call should be
+  allowed to hang indefinitely and tie up a request thread/connection.
+- Batch external API calls where the provider supports it, instead of looping one-call-per-item.
+
+## 6. Memory & resource usage
+
+- Close/release resources explicitly (file handles, DB connections, streams) — use
+  language-level guarantees (`try/finally`, `with`, `using`, context managers) rather than
+  relying on GC timing.
+- Watch for unbounded in-memory growth: caches without eviction, arrays/collections that grow
+  per-request without cleanup, event listeners that are added but never removed.
+
+## 7. Async & concurrency
+
+- Run independent async operations concurrently (`Promise.all`, `asyncio.gather`) instead of
+  sequentially awaiting each one, when they don't depend on each other's results.
+
+# Bad — sequential when independent
+user = await get_user(id)
+orders = await get_orders(id)
+invoices = await get_invoices(id)
+
+# Good — concurrent
+user, orders, invoices = await asyncio.gather(
+    get_user(id),
+    get_orders(id),
+    get_invoices(id),
+)
+
+- Be deliberate about concurrency limits when parallelizing over a large list (batch/queue with
+  a max concurrency) to avoid overwhelming downstream systems.
+
+## 8. Reporting performance work
+
+When performance work is done, report concretely: what was the baseline, what changed, what's
+the new measurement, and under what conditions it was tested (data volume, load level) — not
+just "improved performance."

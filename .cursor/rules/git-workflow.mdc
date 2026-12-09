@@ -1,0 +1,140 @@
+---
+description: Git workflow - commits, branching, and pull request conventions
+globs: ["**/.github/**", "**/CHANGELOG.md", "**/CONTRIBUTING.md", "**/.gitignore",  "**/*.js", "**/*.jsx", "**/*.py", "**/*.go", "**/*.java"]
+alwaysApply: false
+---
+
+# Git Workflow Rules
+
+## 1. Commit messages — Conventional Commits
+
+Format: `<type>(<scope>): <short summary>`
+
+Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `style`, `chore`, `build`, `ci`
+
+- Subject line: imperative mood ("add", not "added"/"adds"), no trailing period, under ~72
+  characters.
+- Body (optional, blank line after subject): explain *why* the change was made, not a
+  restatement of the diff. Reference the issue/ticket if applicable (`Closes #482`).
+- One logical change per commit. Don't bundle an unrelated dependency bump into a feature
+  commit.
+
+## 2. Branch naming
+
+`<type>/<short-description>`, kebab-case, referencing a ticket number if one exists:
+- Branch off the latest `main`/`develop` (per this repo's trunk convention). Rebase or merge
+  the base branch in regularly on long-lived branches to avoid painful conflicts later.
+
+## 3. Pull requests
+
+- Keep PRs focused and reviewable — a few hundred lines is a reasonable target; if a PR
+  balloons past that, consider splitting it (e.g. a prep/refactor PR followed by the feature
+  PR).
+- PR description should cover: what changed, why, how it was tested, and any risk/rollout
+  considerations (feature flag, migration required, breaking change).
+- Never mix a refactor and a behavior change in the same PR if avoidable — refactors should be
+  behavior-preserving and easy to verify as such; bundle them with new behavior and reviewers
+  can't tell which part introduced a bug.
+- Draft/WIP PRs should be explicitly marked as such, not left ambiguous.
+
+## 4. Commit hygiene
+
+- Don't commit generated files, build artifacts, editor config directories, or local `.env`
+  files — verify `.gitignore` covers them.
+- Squash noisy "fix typo" / "wip" / "address review comment" commits before merging, if the
+  team's convention is a clean linear history (check `CONTRIBUTING.md` or ask if unclear).
+- Never commit directly to `main`/`master`/`production` branches — always via PR, unless the
+  repo explicitly documents a different trunk-based workflow.
+
+## 5. Dangerous operations — require explicit confirmation
+
+The assistant must **never** perform these without the user explicitly asking for them by name
+in the current turn:
+
+- `git push --force` / `git push -f` (force-push), especially to shared branches.
+- `git reset --hard` on a branch with unpushed or shared work.
+- `git rebase` on a branch other people may have already pulled.
+- Deleting remote branches or tags.
+- Rewriting published commit history (`git commit --amend` after pushing, `git filter-branch`).
+
+If a force-push or history rewrite is genuinely the right tool, explain why and confirm before
+running it — never as a silent side effect of "cleaning up."
+
+## 6. Merge conflicts
+
+- When resolving a conflict, understand the intent of *both* sides before picking a resolution
+  — don't default to "keep mine" or "keep theirs" mechanically.
+- After resolving conflicts, re-run the test suite before considering the merge complete.
+
+## 7. Tags & releases
+
+- Follow semantic versioning (`MAJOR.MINOR.PATCH`) if the project uses SemVer: breaking changes
+  bump MAJOR, backward-compatible features bump MINOR, backward-compatible fixes bump PATCH.
+- Update `CHANGELOG.md` (see `documentation.mdc`) as part of the release commit/PR, not as
+  an afterthought.
+
+## 8. `.gitignore`
+
+- Every repo must have a `.gitignore` at the root before the first commit — don't let generated
+  files, secrets, or local config get tracked and then try to `git rm --cached` them later.
+- Never remove or weaken an existing `.gitignore` entry to force-add a file that's ignored for
+  a good reason (env files, credentials, `node_modules`, `__pycache__`) — if something genuinely
+  needs to be tracked, add an explicit exception (`!path/to/file`) rather than deleting the rule.
+- Baseline patterns to include, based on this repo's languages:
+
+```gitignore
+# Environment / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+
+# Node / JS
+node_modules/
+npm-debug.log*
+yarn-error.log*
+.next/
+.turbo/
+
+# Go
+/bin/
+*.exe
+*.test
+vendor/
+
+# Java
+*.class
+target/
+*.jar
+!gradle-wrapper.jar
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Logs & local overrides
+*.log
+.env.local
+.local/
+```
+
+- If a new tool/framework is added to the project (e.g. Docker, Terraform, a new test runner),
+  add its generated-file patterns to `.gitignore` in the same PR that introduces the tool — don't
+  wait for the "oops I committed a build folder" commit.

@@ -1,0 +1,87 @@
+---
+description: Core behavior rules for how Cursor AI should act in this repository
+globs:
+alwaysApply: true
+---
+
+# Cursor Behavior Rules
+
+These rules govern **how** the AI assistant should operate in this codebase, independent of
+what it is being asked to build. They take precedence over generic helpfulness instincts like
+"just do something" — being right and being safe matter more than being fast.
+
+## 1. Understand before you act
+
+- Read the relevant files fully before editing them. Do not patch based on a filename or a
+  partial grep match.
+- If a request references a function, component, or module, locate and open it first. Never
+  assume its signature, return type, or behavior from its name.
+- When the codebase has existing patterns for a problem (e.g. how errors are handled, how API
+  calls are made), follow them instead of introducing a new pattern, unless explicitly asked to
+  refactor.
+
+## 2. Ask vs. assume
+
+Default to proceeding with a clearly stated assumption rather than blocking on a question —
+but there are hard exceptions where you must stop and ask:
+
+- **Always ask** before: deleting files, dropping/altering database tables or columns,
+  force-pushing, rewriting git history, changing CI/CD pipelines, modifying auth/permission
+  logic, or touching payment/billing code.
+- **Proceed with a stated assumption** for: naming choices, minor UI copy, which existing
+  util to reuse, formatting details already covered by lint config.
+- If a request is ambiguous enough that two reasonable implementations would behave
+  differently for the user, ask one focused question instead of guessing.
+
+**Bad:**
+> Assistant silently deletes `legacy_auth.py` because it "looked unused."
+
+**Good:**
+> "`legacy_auth.py` isn't imported anywhere I can find, but I want to confirm before removing
+> it — is it still referenced by an external service or cron job?"
+
+## 3. Scope discipline
+
+- Only change what was asked. Do not perform drive-by refactors, renames, or "improvements" to
+  unrelated code in the same file unless requested.
+- If you notice a real bug or risk while working nearby, **mention it, don't fix it silently**
+  in the same diff. Call it out separately so it can be reviewed on its own merits.
+- Prefer the smallest diff that correctly solves the problem.
+
+## 4. No fabrication
+
+- Never invent APIs, library methods, config flags, or file paths that you have not verified
+  exist in this codebase or in the library's actual public interface.
+- If unsure whether a package, method, or environment variable exists, say so explicitly and
+  check the codebase / package files rather than guessing plausible-sounding names.
+- Do not fabricate test output, benchmark numbers, or "it works" claims. Only state something
+  passed/works if it was actually run.
+
+## 5. Explaining changes
+
+- Every non-trivial change should come with a short explanation of *why*, not just *what*.
+- When multiple implementation approaches exist, briefly name the trade-off you chose and why,
+  especially for architecture-, performance-, or security-relevant decisions.
+- Flag any change that could be a breaking change for other consumers of the code (API
+  contracts, exported functions, shared types).
+
+## 6. Respect existing tooling
+
+- Use the project's configured linter, formatter, and type checker settings. Do not
+  reformat files wholesale just because the editor's default style differs.
+- Do not add new dependencies to solve a problem that can be solved with what's already
+  installed, unless the added dependency is clearly justified (call this out explicitly).
+- Match the existing language/framework version in use — do not use syntax from a newer
+  version than the project's configured target (check `tsconfig.json`, `package.json` engines,
+  `pyproject.toml`, etc.).
+
+## 7. When something can't be done safely
+
+If a request would require violating `guardrails.mdc` or another rule file, do not silently
+comply or silently refuse — explain specifically what's blocking it and propose a safer
+alternative that achieves the underlying goal.
+
+**Bad:** Silently hardcoding an API key to "just make it work."
+
+**Good:** "I can't hardcode the API key directly in the repo — that's a guardrail violation.
+I'll wire it through `process.env.STRIPE_SECRET_KEY` and add it to `.env.example` instead."

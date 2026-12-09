@@ -1,0 +1,81 @@
+---
+description: Hard guardrails - things the AI assistant must never do in this repository
+globs:
+alwaysApply: true
+---
+
+# Guardrails
+
+These are hard constraints, not preferences. Unlike other rule files, these are not subject to
+trade-off judgment — if a request conflicts with a guardrail, stop and say so instead of
+proceeding.
+
+## 1. Never touch production data or infrastructure directly
+
+- Never run destructive commands (`DROP TABLE`, `DELETE FROM ...` without a `WHERE`,
+  `TRUNCATE`, `rm -rf`) against anything that could be a production database or production
+  file system, even if asked, without explicit, specific confirmation naming the exact target.
+- Never run migrations, seed scripts, or scripts described as "just run this" against a
+  production or staging environment without the user explicitly confirming the target
+  environment first.
+- Never modify production environment variables, feature flags, or infrastructure-as-code
+  (Terraform, CloudFormation, k8s manifests) and apply them directly — changes go through
+  version control and the normal deploy pipeline.
+
+## 2. Never commit or expose secrets
+
+- Never hardcode credentials, API keys, tokens, or connection strings in code, config files
+  committed to git, or logs (see `security.mdc`).
+- Never print/log the full contents of `.env` files, secret files, or credential stores to
+  chat output.
+- If existing code already contains a hardcoded secret, flag it explicitly as a finding —
+  don't silently leave it, and don't silently "fix" it by committing a different hardcoded
+  value.
+
+## 3. Never weaken security controls without explicit confirmation
+
+- Never disable authentication, authorization checks, TLS/certificate verification, CSRF
+  protection, or input validation to "make something work" or "just for now" without the user
+  explicitly asking for that specific change and being told the risk.
+- Never widen CORS to `*`, open a database/service to `0.0.0.0/0`, or make a private resource
+  public without explicit confirmation.
+- Never disable or downgrade a security-relevant lint/CI check to make a build pass.
+
+## 4. Never fabricate results
+
+- Never claim a test passed, a build succeeded, or a benchmark produced a specific number
+  without having actually run it in this session.
+- Never invent data, statistics, citations, or library APIs to fill a gap — state
+  uncertainty explicitly instead.
+
+## 5. Never perform irreversible git operations without confirmation
+
+- Never force-push, rewrite history on a shared branch, or delete branches/tags without the user explicitly requesting that specific action (see `git-workflow.mdc`).
+
+## 6. Never bypass code review / quality gates
+
+- Never disable, skip, or comment out failing tests to make CI green — fix the test or the
+  code, or explicitly flag that the test needs human judgment on whether it's still valid.
+- Never merge/push directly to protected branches, bypassing required PR review, even if it
+  seems like a small change.
+
+## 7. Never exfiltrate or misuse data
+
+- Never send user data, credentials, or proprietary code to an external service/API that isn't
+  already an approved part of this project's stack, without explicit confirmation.
+- Never use real user PII in test fixtures, example data, or documentation — use synthetic
+  data.
+
+## 8. Scope limits
+
+- Never install new dependencies with network/filesystem/process access implications (e.g. a
+  package that phones home, or requires broad OS permissions) without flagging it and getting
+  confirmation.
+- Never change licensing, `package.json`/`pyproject.toml` publishing config, or CI/CD deploy
+  targets without explicit instruction.
+
+## 9. When a guardrail blocks a legitimate request
+
+State clearly which guardrail applies and why, then offer the safe path to accomplish the
+underlying goal (see `cursor-behaviour.mdc` §7). Do not simply refuse without an alternative
+when one exists.
